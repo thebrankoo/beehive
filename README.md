@@ -20,7 +20,9 @@ A software factory for Claude Code. One flower (ticket) in, honey (a reviewed, t
        FAIL or STING -> C<n>.sting.md -> fresh worker (max_attempts, default 3)
        CAP -> commit on hive/ABC-12, next cell
         |
-   Harvest: full guard + full inspection -> harvest.md
+   Harvest: full guard + full inspection
+     Grader bee (sonnet) once, after both passed  -> RISK: LOW | MEDIUM | HIGH (informs, never blocks)
+     -> harvest.md
         |
    Beekeeper decides on the honeypot (PR)
 ```
@@ -34,8 +36,8 @@ Terms: see [docs/GLOSSARY.md](docs/GLOSSARY.md). Current state and next steps: [
 hive/                             the beehive plugin
   .claude-plugin/plugin.json      plugin manifest (name, version)
   skills/buzz/                    /beehive:buzz (Queen instructions)
-  skills/init/                    /beehive:init (sets up a repo, holds FLOWER_TEMPLATE.md, HIVE_TEMPLATE.yml and BRIEF_INSPECTOR.md)
-  agents/                         bee-scout, bee-worker, bee-guard, bee-inspector
+  skills/init/                    /beehive:init (sets up a repo, holds FLOWER_TEMPLATE.md, HIVE_TEMPLATE.yml and BRIEF_INSPECTOR.md and BRIEF_GRADER.md)
+  agents/                         bee-scout, bee-worker, bee-guard, bee-inspector, bee-grader
 scripts/try-example.sh            set up examples/tiny-calc in /tmp for a test flight
 examples/tiny-calc/               tiny Python project with flowers CALC-1 and CALC-2 and two guards
 docs/GLOSSARY.md                  Beehive terminology
@@ -58,7 +60,7 @@ In the target repo, run `/beehive:init` once. It:
 - adds `.beehive/flights/` to `.gitignore`
 - creates `.beehive/hive.yml`, the hive config (skipped if it exists)
 - writes `.beehive/hive-rules.md` (project conventions only, no commands), drafted from CLAUDE.md, README and CONTRIBUTING. Check it once.
-- creates `.beehive/briefs/inspector.md`, a template for the inspector brief (see Briefs). Never overwritten.
+- creates `.beehive/briefs/inspector.md` and `.beehive/briefs/grader.md`, templates for the inspector and grader briefs (see Briefs). Never overwritten.
 - detects guard candidates (build, lint, test commands) from manifests, CI files, CLAUDE.md, README and CONTRIBUTING, shows them, and writes only the ones you pick. Pick none and `guards:` stays empty (see Guards). Init never runs the commands.
 - suggests a `permissions.allow` list for `.claude/settings.json`: git read and commit commands plus one entry per picked guard. Push and PR creation are never included. Written only on your yes.
 
@@ -74,6 +76,7 @@ Running init again skips what exists and says so. Init never commits: review and
 | worker | haiku | medium |
 | guard | haiku | low |
 | inspector | sonnet | high |
+| grader | sonnet | medium |
 
 ```yaml
 bees:
@@ -119,19 +122,35 @@ guards:
 
 ## Skills
 
-Scout, worker and inspector bees have the Skill tool, so they can use skills the Beekeeper already has installed (project, user and plugin skills). The guard bee does not. Bee rules override skill instructions: a worker never commits or pushes, the inspector stays read-only, the scout writes only in the flight folder. Every bee report and nectar ends with a `Skills used` line, and `harvest.md` lists skills used per cell, so you can see which skills mattered. `examples/tiny-calc` ships a project skill (`calc-conventions`) to check this.
+Scout, worker, inspector and grader bees have the Skill tool, so they can use skills the Beekeeper already has installed (project, user and plugin skills). The guard bee does not. Bee rules override skill instructions: a worker never commits or pushes, the inspector and grader stay read-only, the scout writes only in the flight folder. Every bee report and nectar ends with a `Skills used` line, and `harvest.md` lists skills used per cell, so you can see which skills mattered. `examples/tiny-calc` ships a project skill (`calc-conventions`) to check this.
 
 ## Briefs
 
-A brief is optional project context for one bee, in `.beehive/briefs/<role>.md` (`scout`, `worker` or `inspector`). The Queen passes the path when the file exists and never creates one. Sections:
+A brief is optional project context for one bee, in `.beehive/briefs/<role>.md` (`scout`, `worker`, `inspector` or `grader`). The Queen passes the path when the file exists and never creates one. Sections:
 
 - `## Skills to load`: skills the bee calls before it starts. Briefs are the only place to pin skills; the bee's `Skills used` line shows them.
 - `## Read first`: files to read before the work.
 - `## Rules`: project rules. For the inspector, a broken rule stings like a missed acceptance check.
 - `## Focus`: areas to look at harder.
 - `## Ignore`: things the inspector never stings on.
+- `## Minimum levels` (grader brief only, in place of Rules): lines like `- src/payments/**: HIGH`.
 
 The inspector brief is the main one and applies to cell inspections and the harvest inspection. `examples/tiny-calc` ships one that pins `calc-conventions` and has a docstring rule. `harvest.md` lists the briefs used.
+
+## Grade
+
+Once per flight, after the harvest guard and inspection passed (including any extra fix cell), the Queen sends the grader bee. It never runs after a dead cell. It reads the flower, comb, full comb branch diff, inspections, guard logs and the grader brief, and returns `RISK: LOW | MEDIUM | HIGH` with 3 to 5 reasons, weighing blast radius, sensitive areas, diff size, test coverage and reversibility. It is read-only, has the Skill tool, and configurable through `bees.grader`.
+
+The grade informs you and never blocks, stings or retries anything. It goes into `harvest.md` and the final message; HIGH is called out on its own line. Minimum levels in `.beehive/briefs/grader.md` are a floor: a change that touches the area is graded at least that level.
+
+```
+## Minimum levels
+- src/payments/**: HIGH
+- database migrations: HIGH
+- docs/**: LOW
+```
+
+`examples/tiny-calc` ships a grader brief with `calc.py: MEDIUM`.
 
 ## Fly
 

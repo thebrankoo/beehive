@@ -12,10 +12,10 @@
 | Guard | One mechanical check: a named command (`name`, `run`, `when`, optional `timeout`) that passes on exit code 0. Runs per cell, at harvest, or both. A hive has none until the Beekeeper adds them; with none, nothing is checked mechanically and the harvest report warns | `guards` in `.beehive/hive.yml` |
 | Guard log | Full output of one guard run, per cell and for the harvest. The sting carries only the failing guard's exit code and at most 15 error lines | `cells/C<n>.guard.md`, `harvest.guard.md` |
 | Inspector bee | Judgement gate: reviews the diff against acceptance checks and its brief | `bee-inspector.md` |
-| Grader bee | Grades the honey for risk at harvest. Informs, never blocks or stings | `bee-grader.md` |
-| Grade | Risk of the honey: low, medium or high, with reasons. Shown in the harvest report, the honeypot body and a `risk:<level>` label | |
-| Skills used | Line in every scout, worker and inspector report (and in the nectar) naming the installed skills (project, user, plugin) the bee called, or `none`. The guard bee has no Skill tool. Bee rules override skill instructions. Listed per cell in the harvest report | `Skills used` in reports, nectar and `harvest.md` |
-| Brief | Optional project context for one bee (`scout`, `worker`, `inspector`; the guard bee gets none). Sections: Skills to load (called before the bee starts; briefs are the only place to pin skills), Read first, Rules (a broken one stings the inspector's verdict like a missed acceptance check), Focus (look harder), Ignore (never sting). The Queen passes the path when the file exists. The inspector brief applies to cell inspections and the harvest inspection. Init creates an inspector template and never overwrites a brief | `.beehive/briefs/<role>.md` |
+| Grader bee | Read-only bee (Skill tool, sonnet/medium by default, `bees.grader`). Grades the honey for risk once, after the harvest guard and inspection passed (never after a dead cell). Informs, never blocks or stings | `bee-grader.md` |
+| Grade | Risk of the honey: `RISK: LOW`, `MEDIUM` or `HIGH` with 3 to 5 reasons (blast radius, sensitive areas, diff size, test coverage, reversibility). Shown in the harvest report and the final message; HIGH is called out. Minimum levels from the grader brief are a floor | `harvest.md` |
+| Skills used | Line in every scout, worker, inspector and grader report (and in the nectar) naming the installed skills (project, user, plugin) the bee called, or `none`. The guard bee has no Skill tool. Bee rules override skill instructions. Listed per cell in the harvest report | `Skills used` in reports, nectar and `harvest.md` |
+| Brief | Optional project context for one bee (`scout`, `worker`, `inspector`, `grader`; the guard bee gets none). Sections: Skills to load (called before the bee starts; briefs are the only place to pin skills), Read first, Rules (a broken one stings the inspector's verdict like a missed acceptance check), Minimum levels (grader brief only: `<area>: <level>` floors for the grade), Focus (look harder), Ignore (never sting; for the grader, does not count toward risk). The Queen passes the path when the file exists. The inspector brief applies to cell inspections and the harvest inspection. Init creates inspector and grader templates and never overwrites a brief | `.beehive/briefs/<role>.md` |
 | Hive config | The Beekeeper's settings: model and effort for the Queen and each bee, passed by the Queen as per-call overrides, plus `max_attempts`, `royal_jelly` and `guards`. Missing keys fall back to each bee's defaults | `.beehive/hive.yml` |
 | Flower | A ticket | `.beehive/meadow/<ID>.md` |
 | Meadow | Folder of flowers (backlog) | `.beehive/meadow/` |
@@ -32,7 +32,7 @@
 | Comb branch | Git branch for a flight | `hive/<ID>` |
 | Honey | All capped cells after the harvest checks pass | the comb branch |
 | Honeypot | Pull request | opened only on the Beekeeper's yes |
-| Harvest | Final full guard + inspection, then the report | `harvest.md` |
+| Harvest | Final full guard + inspection, then the grade and the report | `harvest.md` |
 | Swarm | Parallel workers in separate worktrees (not built yet) | |
 | `/beehive:buzz` | Command that launches a flight | |
 | `/beehive:init` | Command that prepares a repo for flights (meadow, gitignore, hive config, guards the Beekeeper picks, hive rules, brief templates, permissions) | |

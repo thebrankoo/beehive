@@ -1,6 +1,6 @@
 ---
 name: init
-description: Prepare a repo for Beehive flights. Creates the meadow with a flower template, ignores flight folders in git, creates the hive config, creates an inspector brief template, offers detected guards for the Beekeeper to pick, writes the hive rules (conventions only), and suggests permission rules for the Beekeeper to approve.
+description: Prepare a repo for Beehive flights. Creates the meadow with a flower template, ignores flight folders in git, creates the hive config, creates inspector and grader brief templates, offers detected guards for the Beekeeper to pick, writes the hive rules (conventions only), and suggests permission rules for the Beekeeper to approve.
 disable-model-invocation: true
 ---
 
@@ -22,7 +22,7 @@ You are preparing this repo for Beehive. Run once per repo. Running again is saf
    - Ask the Beekeeper which to keep (numbers, `all` or `none`) and let them change `name`, `run`, `when` or `timeout`. Write nothing until they answer.
    - Write only the picked guards under `guards:` in `.beehive/hive.yml`, in the format of the template comments, replacing `guards: []` and keeping every comment. If none are picked or none are found, leave `guards: []` and tell the Beekeeper that flights will run with no mechanical checks and say so.
 5. Hive rules: if `.beehive/hive-rules.md` does not exist, write it yourself from CLAUDE.md, README and CONTRIBUTING (whichever exist): short project conventions as a bullet list under `# Hive rules`. No build, lint or test commands: those are guards in the hive config. If there is nothing to take, write the heading and one line saying so. Show the Beekeeper the result in a few lines. If it exists, skip it and say so.
-6. Briefs: if `.beehive/briefs/inspector.md` does not exist, copy `${CLAUDE_SKILL_DIR}/BRIEF_INSPECTOR.md` there unchanged (create the folder). Never overwrite an existing brief, and create no other brief. Tell the Beekeeper it is optional and every section can be left empty.
+6. Briefs: if `.beehive/briefs/inspector.md` does not exist, copy `${CLAUDE_SKILL_DIR}/BRIEF_INSPECTOR.md` there unchanged (create the folder). Likewise, if `.beehive/briefs/grader.md` does not exist, copy `${CLAUDE_SKILL_DIR}/BRIEF_GRADER.md` there unchanged. Never overwrite an existing brief, and create no other brief. Tell the Beekeeper it is optional and every section can be left empty.
 7. Permissions: suggest a `permissions.allow` list for `.claude/settings.json` so flights run without prompts. Include:
    - `Bash(git status*)`, `Bash(git diff*)`, `Bash(git log*)`, `Bash(git show*)`, `Bash(git add*)`, `Bash(git commit*)`, `Bash(git checkout -b*)`, `Bash(git stash*)`
    - one `Bash(<command>*)` entry for each picked guard `run` command (the guards now in `.beehive/hive.yml`; none if there are no guards)

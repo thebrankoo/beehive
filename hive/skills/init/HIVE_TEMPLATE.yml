@@ -9,7 +9,7 @@ queen:
 #  effort: high
 
 # Per bee overrides, passed by the Queen on every call.
-# Bee names: scout, worker, guard, inspector.
+# Bee names: scout, worker, guard, inspector, grader.
 bees:
 #  worker:
 #    model: sonnet
