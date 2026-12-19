@@ -11,7 +11,7 @@ Flower: $ARGUMENTS
 
 ## Terms
 - Flower: the ticket, a work order the bees fly. Hand-written in the meadow (`.beehive/meadow/`), or a snapshot the Queen writes from a tracker ticket.
-- Snapshot: a flower the Queen wrote from a tracker ticket, `.beehive/flights/<FLOWER_ID>/flower.md`, with a `Source:` line at the top. Gitignored with the flight folder.
+- Snapshot: a flower the Queen wrote from a tracker ticket, `.beehive/flights/<FLOWER_ID>/flower.md`, with a `Source:` line at the top. Gitignored with the flight folder. Fetched again and overwritten on every flight.
 - Flight: one run on one flower. Flight folder: `.beehive/flights/<FLOWER_ID>/`.
 - Comb: the plan (`comb.md`). Cell: one task (`cells/C<n>.md`).
 - Nectar: a worker's raw output for a cell (`C<n>.nectar.md`). Not trusted until guarded and inspected.
@@ -29,7 +29,7 @@ Flower: $ARGUMENTS
 
 1. Hive check: `.beehive/hive-rules.md` must exist, and in a git repo `.gitignore` must ignore `.beehive/flights/`. If either is missing, stop and tell the Beekeeper to run `/beehive:init` and commit the result first. Then check the hive config (section "Hive config") before any bee runs.
 2. Resolve the flower from the argument:
-   - An existing file (the argument is a path that exists; a file wins over a tracker reading of the same text): a hand-written flower. FLOWER_ID = the filename without `.md`. Nothing else changes for it.
+   - An existing file (the argument is a path that exists; a file wins over a tracker reading of the same text): a hand-written flower. FLOWER_ID = the filename without `.md`. Run the ID clash check (see "Stable IDs and re-flying") before anything is created. Nothing else changes for it.
    - A ticket reference: a ticket URL, `<tracker>:<key>` (`gh:12`, `github:12`, `linear:ABC-12`, `jira:PROJ-5`) or a bare key like `ABC-12`. Write a snapshot, see "Snapshot from a tracker ticket". The URL and the short form of the same ticket give the same flight.
    - Anything else: stop and tell the Beekeeper the argument is neither a file nor a ticket reference.
 3. Read the flower (for a snapshot, the one you just wrote). If it has no goal or no acceptance criteria, stop and tell the Beekeeper what is missing. For a snapshot with no acceptance criteria use the message in the next section.
@@ -58,7 +58,7 @@ FLOWER_ID: `GH-<n>` for github, otherwise the key as written (`ABC-12`, `PROJ-5`
 Pick a tool that can read that tracker: the CLI or MCP tool the session already has (for GitHub, exactly `gh issue view <url> --json number,title,body,url`, with no `--comments` and no `comments` field). Fetch only the title, the description and the ticket URL; never request comments. If no tool can reach the tracker, or `gh` is not logged in, or the fetch fails, stop before any bee runs: write nothing, make no branch, and say which tool is missing or failing (for example "No tool for Linear. Add a Linear MCP server or a CLI that reads Linear tickets, then fly again."), with the error text if there is one.
 
 ### Write the snapshot
-Create `.beehive/flights/<FLOWER_ID>/` and write `flower.md` there, overwriting any earlier snapshot (every flight fetches again). The `Source:` line takes the ticket URL the tool returned (or the URL given); the URL and the short form must produce the same file.
+First run the ID clash check and the change check (see "Stable IDs and re-flying"). Then create `.beehive/flights/<FLOWER_ID>/` and write `flower.md` there, overwriting any earlier snapshot (every flight fetches again). The `Source:` line takes the ticket URL the tool returned (or the URL given); the URL and the short form must produce the same file.
 
 ```
 Source: <tracker> <FLOWER_ID> <ticket url>
@@ -79,6 +79,22 @@ Source: <tracker> <FLOWER_ID> <ticket url>
 1. Acceptance criteria come only from the ticket text. If the ticket has a section headed "Acceptance criteria", "Acceptance" or "Done when", its items are the criteria (checklists elsewhere do not count). Only if there is no such section, a checklist (`- [ ]` lines) counts, and only when it is not under a heading such as Context, Steps or Tasks. Copy each item as written, as a numbered list, without the checkbox. Copy other sections that match the flower template (Context, Out of scope, Notes) as written. Add nothing the ticket does not say.
 2. Comments and attachments stay out of the snapshot. A link in the ticket text stays as text; do not fetch it.
 3. No acceptance criteria in the ticket: stop before any bee runs: write no `flower.md`, no comb and make no branch. Tell the Beekeeper plainly: "Acceptance criteria are required. Ticket <url> has none. Fix it either way: add acceptance criteria to the ticket (a checklist or an 'Acceptance criteria' section) and fly again, or hand-write a flower in `.beehive/meadow/` and fly that." Never draft criteria yourself, and never take them from anywhere but the ticket text.
+
+## Stable IDs and re-flying
+
+The flower ID names the flight folder and the comb branch, so one ID means one source. The source of a flower is its `Source:` line (tracker, ID, ticket URL), or "meadow" for a hand-written flower.
+
+### ID clash check
+Run it before anything is written or branched, for a hand-written flower and for a snapshot (for a snapshot, after the fetch, because it needs the ticket URL). Stop before any bee runs, write nothing and make no branch if the same FLOWER_ID is already taken by a different source:
+- Snapshot: `.beehive/meadow/<FLOWER_ID>.md` exists, or `.beehive/flights/<FLOWER_ID>/flower.md` exists with a `Source:` line that names another tracker or another ticket URL (for example the same number in another GitHub repo), or the flight folder exists with a `comb.md` but no `flower.md` (an earlier flight on a hand-written flower).
+- Hand-written flower: `.beehive/flights/<FLOWER_ID>/flower.md` exists with a `Source:` line.
+
+Same tracker, same ID and same ticket URL is the same source: that is a re-fly, not a clash. Tell the Beekeeper plainly what clashes with what, for example: "Flower ID GH-12 is already taken by <the other source>. Rename the hand-written flower, or remove the old flight folder if it is stale, and fly again." Never pick another ID yourself and never delete a flight folder.
+
+### Re-flying a ticket
+Every flight on a ticket fetches again and overwrites `flower.md`, so an edited ticket is picked up. Before overwriting, read the old `flower.md` if there is one. After building the new snapshot text, compare the two without the `Source:` line. If they differ, the ticket changed: remember that as TICKET_CHANGED, with a one line summary of which sections changed (goal, acceptance criteria, out of scope, other). If there was no earlier snapshot, or the text is the same, nothing changed. Nothing is written when the fetch fails or the ticket has no acceptance criteria: the old snapshot stays as it was.
+
+Re-flying when the branch `hive/<FLOWER_ID>` already exists is not handled. Do not delete or reset the branch; if creating it fails, stop and tell the Beekeeper.
 
 ## Hive config
 
@@ -155,7 +171,7 @@ After all cells are capped:
 2. Send a `beehive:bee-inspector` on the full comb branch diff against the flower's acceptance criteria (pass the flower path and the inspector brief path if it exists).
 3. If either fails, add one extra cell C<last+1> built from the sting and run section 2 for it.
 4. Grade (only now: the harvest guard and inspection passed, or the extra cell was capped; never after a dead cell or a failed flight). Send one `beehive:bee-grader` with the flower path, comb path, flight folder path, the default branch name and the grader brief path if it exists. It returns `RISK: LOW | MEDIUM | HIGH` with reasons and a `Skills used` line. Note it for the harvest report. The grade informs the Beekeeper only: never sting, cap, retry or stop the flight because of it, and never change a grade yourself. If the grader fails to return a `RISK:` line, say `grade: unavailable` in the report and go on.
-5. Write `.beehive/flights/<FLOWER_ID>/harvest.md`: per cell, attempts, the model and effort each bee ran on, and for cells that used royal jelly a line `royal jelly: attempts <first> to <last> (<model>, <effort>)` (`attempt <n>` if only one) (`royal jelly: none` otherwise), briefs used, skills used by the worker and inspector (and the scout, once for the flight; `none` if none), the guards that ran with their exit codes (cell guards per cell, harvest guards once); final verdicts; the grade (`RISK: <level>`, its reasons, the minimum level applied, the grader's model and effort and its skills used), or `grade: not graded` for a failed flight (a HIGH grade goes first in the report under a line `RISK: HIGH`); overall result; anything the Beekeeper must check by hand. If there were no guards, start the report with `WARNING: no guards ran. Nothing was built, linted or tested mechanically.` (for one empty stage: `WARNING: no cell guards ran` or `WARNING: no harvest guards ran`).
+5. Write `.beehive/flights/<FLOWER_ID>/harvest.md`: per cell, attempts, the model and effort each bee ran on, and for cells that used royal jelly a line `royal jelly: attempts <first> to <last> (<model>, <effort>)` (`attempt <n>` if only one) (`royal jelly: none` otherwise), briefs used, skills used by the worker and inspector (and the scout, once for the flight; `none` if none), the guards that ran with their exit codes (cell guards per cell, harvest guards once); final verdicts; the grade (`RISK: <level>`, its reasons, the minimum level applied, the grader's model and effort and its skills used), or `grade: not graded` for a failed flight (a HIGH grade goes first in the report under a line `RISK: HIGH`); overall result; for a snapshot flower whose ticket changed since the previous snapshot (TICKET_CHANGED) a line `NOTE: the ticket text changed since the previous flight (<what changed>)` near the top; anything the Beekeeper must check by hand. If there were no guards, start the report with `WARNING: no guards ran. Nothing was built, linted or tested mechanically.` (for one empty stage: `WARNING: no cell guards ran` or `WARNING: no harvest guards ran`).
 6. Tell the Beekeeper in a few lines: comb branch, cells capped, dead cells, harvest report path, the grade with its reasons (for HIGH, put `RISK: HIGH` on its own line first and say plainly to review the change by hand before merging), the same warning if guards were missing, and ask whether to push the comb branch and open the honeypot (section 4). Do not ask after a failed flight.
 
 ## 4. Honeypot
