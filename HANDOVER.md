@@ -22,6 +22,7 @@ A universal (not iOS-specific) software factory that runs on a plain Claude subs
 - Royal jelly and attempts (ticket #3): `max_attempts` (default 3) and `royal_jelly` (`off`, or model, effort, `on_attempt`; default opus, medium, 3) in `hive.yml`. The hive check refuses `on_attempt` > `max_attempts`; `harvest.md` marks royal jelly cells and the attempt. Verified on tiny-calc: CALC-2 (fixture check fails attempts 1 and 2) showed `royal jelly: attempt 3 (sonnet, low)` in `harvest.md`. Not yet flown: `royal_jelly: off`.
 - Skills (ticket #6): scout, worker and inspector have the `Skill` tool (guard does not) and each prompt says bee rules beat skill instructions. Reports and nectar carry a `Skills used` line; the Queen lists it per cell in `harvest.md`. tiny-calc has a `calc-conventions` project skill as fixture. Verified on tiny-calc: scout, worker and inspector reported `calc-conventions`, and `harvest.md` lists it per cell.
 - Guards (ticket #4): `guards` in `hive.yml` (`name`, `run`, `when` cell/harvest/both, `timeout`). The hive check refuses bad guards. The worker runs the cell guards before DONE; the guard bee (verify only, no rules mode, no Skill tool) runs them in order, stops at the first failure and takes PASS/FAIL from exit codes, writing `C<n>.guard.md` / `harvest.guard.md`. With no guards the Queen skips the guard bee and `harvest.md` plus the final message warn. Hive rules hold conventions only; `/beehive:init` writes them itself. tiny-calc has two guards (`build`, `test`; `test` includes the royal jelly fixture). Not yet flown: a failing guard (CALC-2) should give `C1.guard.md`, a guard sting and a higher attempt count, and `scripts/try-example.sh --no-guards` with CALC-1 should end with the warning in `harvest.md`. Headless attempts stopped at the hive check (it did accept the guards and print the no-guards warning); fly both interactively.
+- Init proposes guards (ticket #5): `/beehive:init` detects candidate guards in the main session (manifests, CI files, CLAUDE.md, README, CONTRIBUTING; never runs them), shows them and writes only the picked ones into `hive.yml`; none picked leaves `guards: []`. It drafts hive rules, and suggests an allow list (git read and commit commands plus one entry per picked guard, never push or PR creation) written only on the Beekeeper's yes. Rerun skips what exists; init never commits. Not yet flown: run `scripts/try-example.sh --bare` and `/beehive:init` in `/tmp/beehive-tiny-calc` (expect candidates from `README.md` and `.github/workflows/ci.yml`).
 - `scripts/try-example.sh` + `examples/tiny-calc` for a quick test flight (Python stdlib only, flower CALC-1). Load the plugin with `--plugin-dir`.
 - `docs/GLOSSARY.md`.
 
@@ -60,7 +61,7 @@ Docs: https://code.claude.com/docs/en/sub-agents, https://code.claude.com/docs/e
 ## Not verified yet
 
 - Full flight on tiny-calc. First thing to do.
-- `/beehive:init` on a repo without hive rules (tiny-calc ships its own), including the init-written hive rules.
+- `/beehive:init` on a repo without hive rules (`scripts/try-example.sh --bare`), including guard picking, the init-written hive rules and the allow list.
 - A guard that times out (exit `timeout`).
 - Install from the marketplace after the first push to GitHub.
 - Whether the Queen reliably passes royal jelly's per-invocation `model` and `effort` on the right attempt.

@@ -57,11 +57,11 @@ In the target repo, run `/beehive:init` once. It:
 - copies the flower template to `.beehive/meadow/FLOWER_TEMPLATE.md`
 - adds `.beehive/flights/` to `.gitignore`
 - creates `.beehive/hive.yml`, the hive config (skipped if it exists)
-- writes `.beehive/hive-rules.md` (project conventions only, no commands). Check it once.
-- leaves `guards:` in the hive config empty. Add your build, lint and test commands there (see Guards).
-- suggests a `permissions.allow` list for `.claude/settings.json` and writes it only on your yes
+- writes `.beehive/hive-rules.md` (project conventions only, no commands), drafted from CLAUDE.md, README and CONTRIBUTING. Check it once.
+- detects guard candidates (build, lint, test commands) from manifests, CI files, CLAUDE.md, README and CONTRIBUTING, shows them, and writes only the ones you pick. Pick none and `guards:` stays empty (see Guards). Init never runs the commands.
+- suggests a `permissions.allow` list for `.claude/settings.json`: git read and commit commands plus one entry per picked guard. Push and PR creation are never included. Written only on your yes.
 
-Commit the result. `/beehive:buzz` refuses to fly without the hive rules and the gitignore line.
+Running init again skips what exists and says so. Init never commits: review and commit the result. `/beehive:buzz` refuses to fly without the hive rules and the gitignore line.
 
 ## Hive config
 
