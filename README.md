@@ -29,6 +29,22 @@ A software factory for Claude Code. One flower (ticket) in, honey (a reviewed, t
 
 Terms: see [docs/GLOSSARY.md](docs/GLOSSARY.md). Current state and next steps: [HANDOVER.md](HANDOVER.md).
 
+## Quick start
+
+1. Install the plugin (once, inside Claude Code):
+   ```
+   /plugin marketplace add thebrankoo/beehive
+   /plugin install beehive@beehive
+   ```
+2. Set up your repo (once). Start `claude` in the target repo and run `/beehive:init`. Pick your guards (build, lint, test), check `.beehive/hive-rules.md`, then commit the result.
+3. Write a flower: `cp .beehive/meadow/FLOWER_TEMPLATE.md .beehive/meadow/ABC-12.md` and fill it in. Acceptance criteria matter most. Commit it so the working tree is clean.
+4. Fly: `claude --permission-mode acceptEdits`, then `/beehive:buzz .beehive/meadow/ABC-12.md`.
+5. Read `.beehive/flights/ABC-12/harvest.md` (cells, attempts, guards, grade) and the branch `hive/ABC-12`. Nothing is pushed until you say yes to the honeypot.
+
+To try it without touching your own repo, use the example: `scripts/try-example.sh`, then `cd /tmp/beehive-tiny-calc && claude --plugin-dir <this repo>/hive --permission-mode acceptEdits` and `/beehive:buzz .beehive/meadow/CALC-1.md`. CALC-2 shows royal jelly after two failed attempts.
+
+Status: flown end to end on the tiny-calc fixture only. The honeypot has not run against a real GitHub remote yet. See [HANDOVER.md](HANDOVER.md).
+
 ## Repo layout
 
 ```
