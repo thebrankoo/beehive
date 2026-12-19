@@ -13,6 +13,7 @@
 | Inspector bee | Judgement gate: reviews the diff against acceptance checks and its brief | `bee-inspector.md` |
 | Grader bee | Grades the honey for risk at harvest. Informs, never blocks or stings | `bee-grader.md` |
 | Grade | Risk of the honey: low, medium or high, with reasons. Shown in the harvest report, the honeypot body and a `risk:<level>` label | |
+| Skills used | Line in every scout, worker and inspector report (and in the nectar) naming the installed skills (project, user, plugin) the bee called, or `none`. The guard bee has no Skill tool. Bee rules override skill instructions. Listed per cell in the harvest report | `Skills used` in reports, nectar and `harvest.md` |
 | Brief | Optional project context for one bee: skills to load, files to read first, rules, focus, ignore | `.beehive/briefs/<role>.md` |
 | Hive config | The Beekeeper's settings: model and effort for the Queen and each bee, passed by the Queen as per-call overrides (royal jelly and guards are planned, not acted on yet). Missing keys fall back to each bee's defaults | `.beehive/hive.yml` |
 | Flower | A ticket | `.beehive/meadow/<ID>.md` |
@@ -20,7 +21,7 @@
 | Flight | One run of `/beehive:buzz` on one flower | `.beehive/flights/<ID>/` |
 | Comb | The plan for a flight | `comb.md` |
 | Cell | One task in the comb | `cells/C<n>.md` |
-| Nectar | Worker's raw output for a cell, not yet trusted | `C<n>.nectar.md` |
+| Nectar | Worker's raw output for a cell, not yet trusted. Ends with a `Skills used` section | `C<n>.nectar.md` |
 | Sting | Feedback that sends a cell back for rework | `C<n>.sting.md` |
 | Inspection | Inspector's report on a capped cell | `C<n>.inspection.md` |
 | Royal jelly | Escalating a haiku worker to sonnet on the last attempt after cheaper workers failed. Never downgrades a worker the hive config already set higher. Not configurable yet (`royal_jelly` in `.beehive/hive.yml` is planned) | `buzz` skill |

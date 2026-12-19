@@ -55,7 +55,7 @@ Send a `beehive:bee-scout` with the flower path, flight folder path and hive rul
 - `comb.md` (approach and ordered cell list)
 - `cells/C<n>.md` per cell (context, scope, acceptance checks, tests)
 
-It returns `COMB: OK`, `COMB: NEEDS_INPUT` or `COMB: TOO_BIG`. On anything but OK, stop and report to the Beekeeper. Do not read every cell file yourself unless you need to resolve a problem.
+It returns `COMB: OK`, `COMB: NEEDS_INPUT` or `COMB: TOO_BIG`. On anything but OK, stop and report to the Beekeeper. Note its `Skills used` line. Do not read every cell file yourself unless you need to resolve a problem.
 
 ## 2. Fill each cell (in comb order, one at a time)
 
@@ -69,14 +69,14 @@ Send a `beehive:bee-worker` with only:
 
 Royal jelly: attempts 1 and 2 use the worker's model from the hive config (else its default). On attempt 3, if the worker's model is haiku, send it with the `model: sonnet` parameter on the Agent call. If the hive config already sets sonnet, opus or fable, keep it: royal jelly never downgrades. The effort stays as configured.
 
-It writes `C<n>.nectar.md` and returns `STATUS: DONE` or `STATUS: BLOCKED`. BLOCKED: write its blocker into the sting, count a failed attempt, go to the next attempt or 2d.
+It writes `C<n>.nectar.md` and returns `STATUS: DONE` or `STATUS: BLOCKED`, plus a `Skills used` line. Note it for the harvest report. BLOCKED: write its blocker into the sting, count a failed attempt, go to the next attempt or 2d.
 
 ### 2b. Guard (mechanical gate)
 Send a `beehive:bee-guard` in verify mode with the cell path and hive rules path. It runs build, lint, tests and returns `VERDICT: PASS` or `VERDICT: FAIL`.
 FAIL: overwrite `C<n>.sting.md` with `## Attempt <attempt> - stung by guard` plus its errors, increment attempt, back to 2a. Skip the inspector on a failed guard.
 
 ### 2c. Inspector (judgement gate)
-Send a `beehive:bee-inspector` with the cell path and nectar path. It reviews the uncommitted diff against the cell's acceptance checks and returns `VERDICT: CAP` or `VERDICT: STING` with numbered required changes.
+Send a `beehive:bee-inspector` with the cell path and nectar path. It reviews the uncommitted diff against the cell's acceptance checks and returns `VERDICT: CAP` or `VERDICT: STING` with numbered required changes, plus a `Skills used` line. Note it for the harvest report.
 - CAP: save its report to `C<n>.inspection.md`, commit as `<FLOWER_ID> C<n>: <cell title>`, mark the cell `[x] capped` in `comb.md`, next cell.
 - STING: overwrite `C<n>.sting.md` with `## Attempt <attempt> - stung by inspector` plus its required changes, increment attempt, back to 2a. Each worker is a fresh bee, so the sting must be self contained.
 
@@ -89,7 +89,7 @@ After all cells are capped:
 1. Send a `beehive:bee-guard` in verify mode with `scope: full`.
 2. Send a `beehive:bee-inspector` on the full comb branch diff against the flower's acceptance criteria (pass the flower path).
 3. If either fails, add one extra cell C<last+1> built from the sting and run section 2 for it.
-4. Write `.beehive/flights/<FLOWER_ID>/harvest.md`: per cell, attempts, the model and effort each bee ran on (note royal jelly), final verdicts; overall result; anything the Beekeeper must check by hand.
+4. Write `.beehive/flights/<FLOWER_ID>/harvest.md`: per cell, attempts, the model and effort each bee ran on (note royal jelly), skills used by the worker and inspector (and the scout, once for the flight; `none` if none), final verdicts; overall result; anything the Beekeeper must check by hand.
 5. Tell the Beekeeper in a few lines: comb branch, cells capped, dead cells, harvest report path, and ask whether to open the honeypot.
 
 ## Rules

@@ -1,7 +1,7 @@
 # Beehive handover
 
 Date: 2026-12-19
-Status: v1 written and packaged as the `beehive` plugin (0.2.0). Not yet run end to end in a real Claude Code session. This is the initial setup; expect the prompts and flow to change a lot after the first flights.
+Status: v1 written and packaged as the `beehive` plugin (0.3.0). Not yet run end to end in a real Claude Code session. This is the initial setup; expect the prompts and flow to change a lot after the first flights.
 
 ## Goal
 
@@ -19,6 +19,7 @@ A universal (not iOS-specific) software factory that runs on a plain Claude subs
   - `bee-inspector` sonnet/high, read-only, CAP or STING.
 - All bees have `Agent` in `disallowedTools`, so no nested bees.
 - Hive config `.beehive/hive.yml` (ticket #2, ADR 0001): `/beehive:init` copies `HIVE_TEMPLATE.yml`; the Queen validates it in the hive check and passes `model` and `effort` on every bee call; the harvest report records them. Bee frontmatter holds the defaults. Not yet flown: verify with worker set to sonnet on tiny-calc.
+- Skills (ticket #6): scout, worker and inspector have the `Skill` tool (guard does not) and each prompt says bee rules beat skill instructions. Reports and nectar carry a `Skills used` line; the Queen lists it per cell in `harvest.md`. tiny-calc has a `calc-conventions` project skill as fixture. Verified on tiny-calc: scout, worker and inspector reported `calc-conventions`, and `harvest.md` lists it per cell.
 - `scripts/try-example.sh` + `examples/tiny-calc` for a quick test flight (Python stdlib only, flower CALC-1). Load the plugin with `--plugin-dir`.
 - `docs/GLOSSARY.md`.
 
