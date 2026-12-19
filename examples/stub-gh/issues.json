@@ -1,0 +1,21 @@
+{
+  "repo": "beehive-fixtures/tiny-calc",
+  "issues": {
+    "1": {
+      "title": "Add modulo",
+      "state": "OPEN",
+      "body": "calc.py needs a modulo function.\n\nSmall calculator module used to test the Beehive end to end. Keep it to one cell if possible.\n\n## Acceptance criteria\n- [ ] `modulo(a, b)` returns a % b.\n- [ ] `modulo(a, 0)` raises `ValueError` with the message \"modulo by zero\".\n- [ ] Unit tests cover both behaviors and pass.\n\n## Out of scope\nChanging add or subtract.\n",
+      "comments": [
+        {"author": {"login": "fixture-bot"}, "body": "SENTINEL-COMMENT: this comment must never reach the snapshot flower."}
+      ]
+    },
+    "2": {
+      "title": "Add power",
+      "state": "OPEN",
+      "body": "It would be nice if calc.py could raise a number to a power. Not sure about negative exponents yet.\n",
+      "comments": [
+        {"author": {"login": "fixture-bot"}, "body": "SENTINEL-COMMENT: acceptance criteria hidden in a comment must not count."}
+      ]
+    }
+  }
+}

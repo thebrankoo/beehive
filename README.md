@@ -43,6 +43,8 @@ Terms: see [docs/GLOSSARY.md](docs/GLOSSARY.md). Current state and next steps: [
 
 To try it without touching your own repo, use the example: `scripts/try-example.sh`, then `cd /tmp/beehive-tiny-calc && claude --plugin-dir <this repo>/hive --permission-mode acceptEdits` and `/beehive:buzz .beehive/meadow/CALC-1.md`. CALC-2 shows royal jelly after two failed attempts.
 
+To fly from a GitHub issue instead of a flower file: `/beehive:buzz https://github.com/<owner>/<repo>/issues/<n>`. The Queen reads the issue with your `gh`, writes a snapshot flower to `.beehive/flights/GH-<n>/flower.md` (gitignored, `Source:` line on top, no comments or attachments) and flies it. The issue needs acceptance criteria (a checklist or an "Acceptance criteria" section); without them the Queen stops and the Beekeeper adds them or hand-writes a flower. Try it offline with the stub: `PATH=<this repo>/examples/stub-gh:$PATH claude ...`, then `/beehive:buzz https://github.com/beehive-fixtures/tiny-calc/issues/1` (issue 2 has no criteria).
+
 Status: flown end to end on the tiny-calc fixture only. The honeypot has not run against a real GitHub remote yet. See [HANDOVER.md](HANDOVER.md).
 
 ## Repo layout
@@ -56,6 +58,7 @@ hive/                             the beehive plugin
   agents/                         bee-scout, bee-worker, bee-guard, bee-inspector, bee-grader
 scripts/try-example.sh            set up examples/tiny-calc in /tmp for a test flight
 examples/tiny-calc/               tiny Python project with flowers CALC-1 and CALC-2 and two guards
+examples/stub-gh/                 stub `gh` with canned issues for GitHub issue flights (put first on the PATH)
 docs/GLOSSARY.md                  Beehive terminology
 HANDOVER.md                       status, decisions, open work
 ```

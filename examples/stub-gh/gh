@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""Stub `gh` for Beehive fixture flights. Serves canned issues from issues.json.
+
+Put this folder first on the PATH (scripts/try-example.sh prints the command).
+Only `gh issue view <number|url> [--repo o/r] [--json fields] [--comments]` is stubbed.
+Every other command goes to the real `gh` further down the PATH.
+"""
+import json
+import os
+import re
+import shutil
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def passthrough(argv):
+    own = os.path.realpath(os.path.abspath(__file__))
+    for d in os.environ.get("PATH", "").split(os.pathsep):
+        cand = os.path.join(d, "gh")
+        if os.path.isfile(cand) and os.access(cand, os.X_OK) and os.path.realpath(cand) != own:
+            os.execv(cand, [cand] + argv)
+    sys.stderr.write("stub gh: only 'issue view' is stubbed and no real gh was found\n")
+    sys.exit(127)
+
+
+def main(argv):
+    if argv[:2] != ["issue", "view"]:
+        passthrough(argv)
+    args = argv[2:]
+    ref, fields, with_comments, repo = None, None, False, None
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a in ("--json", "-R", "--repo", "--jq", "-q", "--template", "-t"):
+            val = args[i + 1] if i + 1 < len(args) else ""
+            if a == "--json":
+                fields = [f for f in val.split(",") if f]
+            elif a in ("-R", "--repo"):
+                repo = val
+            i += 2
+            continue
+        if a in ("-c", "--comments"):
+            with_comments = True
+        elif not a.startswith("-"):
+            ref = a
+        i += 1
+    if ref is None:
+        sys.stderr.write("stub gh: issue number or URL required\n")
+        return 1
+    m = re.search(r"github\.com/([^/]+/[^/]+)/issues/(\d+)", ref)
+    if m:
+        repo, number = m.group(1), m.group(2)
+    elif ref.isdigit():
+        number = ref
+    else:
+        sys.stderr.write("stub gh: cannot read issue reference %r\n" % ref)
+        return 1
+    with open(os.path.join(HERE, "issues.json")) as f:
+        db = json.load(f)
+    issue = db["issues"].get(number)
+    if issue is None or (repo and repo != db["repo"]):
+        sys.stderr.write("GraphQL: Could not resolve to an issue with the number of %s. (repository.issue)\n" % number)
+        return 1
+    full = dict(issue, number=int(number), url="https://github.com/%s/issues/%s" % (db["repo"], number))
+    if fields is not None:
+        unknown = [f for f in fields if f not in full]
+        if unknown:
+            sys.stderr.write("Unknown JSON field: %s\n" % ", ".join(unknown))
+            return 1
+        print(json.dumps({f: full[f] for f in fields}, indent=2))
+        return 0
+    print("title:\t%s\nstate:\tOPEN\nnumber:\t%s\n--\n%s" % (full["title"], number, full["body"]))
+    if with_comments:
+        for c in full["comments"]:
+            print("\n--\n%s" % c["body"])
+    return 0
+
+
+sys.exit(main(sys.argv[1:]))
