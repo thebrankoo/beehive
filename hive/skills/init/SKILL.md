@@ -1,6 +1,6 @@
 ---
 name: init
-description: Prepare a repo for Beehive flights. Creates the meadow with a flower template, ignores flight folders in git, creates the hive config, creates inspector and grader brief templates, offers detected guards for the Beekeeper to pick, writes the hive rules (conventions only), and suggests permission rules for the Beekeeper to approve.
+description: Prepare a repo for Beehive flights. Creates the meadow with a flower template, ignores flight folders in git, creates the hive config and warns about guards sharing ports and caches in a swarm, creates inspector and grader brief templates, offers detected guards for the Beekeeper to pick, writes the hive rules (conventions only), and suggests permission rules for the Beekeeper to approve.
 disable-model-invocation: true
 ---
 
@@ -15,6 +15,7 @@ You are preparing this repo for Beehive. Run once per repo. Running again is saf
    .beehive/flights/
    ```
 3. Hive config: if `.beehive/hive.yml` does not exist, copy `${CLAUDE_SKILL_DIR}/HIVE_TEMPLATE.yml` there unchanged. It has an empty `bees` section and an empty guard list. Never overwrite an existing one.
+   Guard warning: unless `.beehive/hive.yml` already sets `swarm_guards: serial`, tell the Beekeeper (whether the file was just created or already existed): "With a swarm (`swarm` above 1), guards of different cells run in parallel by default. Guards that share a port, a cache, a database or a build folder can fail each other. If yours do, set `swarm_guards: serial` in `.beehive/hive.yml` so guards run one at a time (workers still run in parallel)." Say it in the init report too. Never set `swarm_guards` yourself.
 4. Guards: guards (build, lint, test commands) are the Beekeeper's to pick. Detect candidates yourself in this session, never with a bee.
    - If `guards:` in `.beehive/hive.yml` already has entries, skip detection and say so. If `.beehive/hive.yml` existed before this run and `guards:` is empty, still offer candidates.
    - Look at project manifests and CI files: `package.json` scripts, `Makefile` targets, `pyproject.toml`, `setup.cfg`, `tox.ini`, `Cargo.toml`, `go.mod`, `Package.swift`, `*.xcodeproj` / `*.xcworkspace`, `Gemfile`, `pom.xml`, `build.gradle*`, `.github/workflows/*`, `.gitlab-ci.yml`, plus the commands named in CLAUDE.md, README and CONTRIBUTING. Take commands as written there. Do not invent commands and do not run any of them.

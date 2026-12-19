@@ -23,6 +23,13 @@ bees:
 # /beehive:buzz overrides this; a bare flag means 3 and `--swarm 1` forces one at a time.
 # swarm: 3
 
+# Guards in a swarm: parallel (default) or serial. With parallel, the guards of
+# different cells run at the same moment. Guards often share ports, caches,
+# databases or build folders, and then cells fail each other. Set serial to run
+# guards one at a time across the swarm (workers and inspectors still run in
+# parallel). Only matters when swarm is above 1.
+# swarm_guards: serial
+
 # Escalation for a worker that keeps getting stung. From on_attempt on, the worker
 # runs on this model and effort. Never downgrades a worker already on a higher model.
 # Use `royal_jelly: off` to keep every attempt on the worker's own model.

@@ -24,7 +24,7 @@ Steps:
 2. Read the files listed in the cell's Context before changing anything. Match existing style.
 3. Make the change. Stay inside Scope. No unrelated refactors or renames, no touching other cells' work.
 4. Add or update the tests the cell asks for.
-5. Run every cell guard you were given, in order, exactly as given (each guard's `timeout` in seconds, 300 if none, applies to its Bash call). Fix what you broke and run them again until all exit 0. Never edit a guard or work around it. A failure that existed before your change: note it, do not chase it, and do not report it as passing. With no guards, say so in the nectar. The guard bee runs the same guards after you, so DONE with a failing guard only wastes an attempt.
+5. Run every cell guard you were given, in order, exactly as given (each guard's `timeout` in seconds, 300 if none, applies to its Bash call). Fix what you broke and run them again until all exit 0. Never edit a guard or work around it. A failure that existed before your change: note it, do not chase it, and do not report it as passing. With no guards, say so in the nectar. If the Queen says guards run later and you must run none, run none and say so in the nectar. The guard bee runs the same guards after you, so DONE with a failing guard only wastes an attempt.
 6. Do not commit.
 7. Write `<cell path without .md>.nectar.md`:
    ```
