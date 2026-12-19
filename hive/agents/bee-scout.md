@@ -23,7 +23,8 @@ Steps:
    - be one focused concern, a handful of files
    - leave the project building and tests passing when filled
    - have acceptance checks an inspector can confirm from a diff or a command
-   - depend only on earlier cells
+   - depend only on earlier cells, and say which ones
+   - list the files it expects to touch
    Prefer 1 to 6 cells. More than 8 means the flower is too big: say so and suggest a split.
 3. Write `<flight>/comb.md`:
    ```
@@ -37,9 +38,12 @@ Steps:
 4. Write `<flight>/cells/C<n>.md`:
    ```
    # C<n>: <title>
+   Depends on: none
    ## Goal
    ## Context
    <files, types, functions with paths and line hints, conventions to follow. Everything a newcomer needs; the worker will not see the flower or other cells.>
+   ## Expected files
+   - <path of each file this cell expects to create or change; a guess is fine, but never empty>
    ## Scope
    - Do: ...
    - Do not: ...
@@ -48,6 +52,7 @@ Steps:
    ## Tests
    <tests to add or update, or "none" with a reason>
    ```
+   `Depends on:` is always present: `none`, or the earlier cells that must be capped first (`C1, C2`). Never leave it out, and never write a later cell. Name a cell only when it needs that cell's changes (a file, type or function it adds or edits); order alone is not a dependency. Cells that edit the same file should still list it under Expected files so the Queen can keep them apart.
 
 Report to the Queen, max 15 lines:
 - `COMB: OK` | `COMB: NEEDS_INPUT` (with questions) | `COMB: TOO_BIG` (with suggested split)

@@ -18,6 +18,11 @@ bees:
 # Attempts per cell before it is dead. Default 3.
 # max_attempts: 3
 
+# Cells filled at the same moment, each in its own worktree. Whole number from 1
+# to 8. Off by default (absent or 1: one cell at a time). `--swarm [n]` on
+# /beehive:buzz overrides this; a bare flag means 3 and `--swarm 1` forces one at a time.
+# swarm: 3
+
 # Escalation for a worker that keeps getting stung. From on_attempt on, the worker
 # runs on this model and effort. Never downgrades a worker already on a higher model.
 # Use `royal_jelly: off` to keep every attempt on the worker's own model.

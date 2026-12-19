@@ -122,7 +122,15 @@ royal_jelly:             # or `royal_jelly: off`
 
 Defaults are as shown. From `on_attempt` on, the worker runs on royal jelly's model and effort; it is never downgraded below the worker's own model. With `royal_jelly: off`, every attempt uses the worker's configured model. `harvest.md` marks each cell that used royal jelly and on which attempt.
 
-Models are aliases only: `haiku`, `sonnet`, `opus`, `fable`. Effort: `low`, `medium`, `high`, `xhigh`, `max`. The Queen checks the file before any bee runs and refuses unknown bee names, other models, bad effort values, a bad `max_attempts` and an `on_attempt` greater than `max_attempts`. It warns if `CLAUDE_CODE_EFFORT_LEVEL` or `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is set (they beat the config) or if the session model differs from `queen.model`. The harvest report lists the model and effort each bee ran on. Per-call effort needs Claude Code 2.1.292 or later. See [ADR 0001](docs/adr/0001-hive-config-via-per-call-overrides.md).
+Swarm (parallel cells) has a switch, but filling cells in parallel is not built yet:
+
+```yaml
+swarm: 3                 # 1 to 8 cells at once; absent or 1 means one at a time
+```
+
+`/beehive:buzz <flower> --swarm [n]` overrides it (flag in any position, bare flag means 3, `--swarm 1` forces one at a time). A bad value in the flag or the config stops the flight before any bee runs. The scout writes a `Depends on:` line and an `## Expected files` list in every cell file; for now a swarm above 1 is only noted in `harvest.md` and cells are still filled one at a time.
+
+Models are aliases only: `haiku`, `sonnet`, `opus`, `fable`. Effort: `low`, `medium`, `high`, `xhigh`, `max`. The Queen checks the file before any bee runs and refuses unknown bee names, other models, bad effort values, a bad `max_attempts`, a bad `swarm` and an `on_attempt` greater than `max_attempts`. It warns if `CLAUDE_CODE_EFFORT_LEVEL` or `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is set (they beat the config) or if the session model differs from `queen.model`. The harvest report lists the model and effort each bee ran on. Per-call effort needs Claude Code 2.1.292 or later. See [ADR 0001](docs/adr/0001-hive-config-via-per-call-overrides.md).
 
 ## Guards
 

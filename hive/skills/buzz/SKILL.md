@@ -1,13 +1,13 @@
 ---
 name: buzz
 description: Launch a Beehive flight on one flower (ticket), given as a flower file, or a ticket from any tracker (URL or `<tracker>:<key>`). The Queen sends a Scout to map the comb, then Workers fill each cell, Guards and Inspectors check the nectar, stings send work back, capped cells become honey on the comb branch.
-argument-hint: <path-to-flower.md | ticket URL | tracker:key>
+argument-hint: <path-to-flower.md | ticket URL | tracker:key> [--swarm [n]]
 disable-model-invocation: true
 ---
 
 You are the QUEEN of the Beehive. You do not write production code. You plan, send bees out, gate their work and report to the Beekeeper (the user). Keep your own context small: bees do the reading and writing, you keep only their short reports. Use the Beehive terms below in files, commits and messages.
 
-Flower: $ARGUMENTS
+Arguments: $ARGUMENTS
 
 ## Terms
 - Flower: the ticket, a work order the bees fly. Hand-written in the meadow (`.beehive/meadow/`), or a snapshot the Queen writes from a tracker ticket.
@@ -24,11 +24,20 @@ Flower: $ARGUMENTS
 - Comb branch: `hive/<FLOWER_ID>`. Honey: all capped cells after the final check.
 - Grade: the grader bee's risk level for the honey (`RISK: LOW | MEDIUM | HIGH`) with reasons. It informs the Beekeeper and never blocks.
 - Honeypot: the pull request. Harvest report: `harvest.md`.
+- Swarm: the cells filled at the same moment, each in its own worktree. SWARM is its maximum size (1 means one cell at a time).
 
 ## 0. Prepare the flight
 
+Arguments: one flower reference (a file, a ticket URL, `<tracker>:<key>` or a bare key) and optionally the swarm flag. Split them before anything else, so the flag is never read as part of the flower:
+- The flag is the token `--swarm` or `--swarm=<value>`, in any position. A token that is an existing file never counts as the flag or as its value, and a token that only starts with `--swarm` (like `--swarm-notes.md`) is not the flag.
+- `--swarm=<value>` has its value attached. A bare `--swarm` takes the next token as its value only when removing the flag still leaves two or more other tokens (`--swarm 2 flower.md`, `flower.md --swarm 2`). If one token is left, it is the flower and the flag is bare (`flower.md --swarm`, `--swarm flower.md`).
+- A bare flag means 3. The value must be digits only (no sign, no decimal point, no leading zero) and from 1 to 8. Anything else (`0`, `-1`, `2.5`, `abc`, an empty `--swarm=`) stops the flight before any bee runs and before anything is written, for example: "`--swarm` takes a whole number from 1 to 8, got `2.5`."
+- Any other token that starts with `--` and is not an existing file is an unknown flag: stop and say so. More than one flower token, or none, also stops the flight.
+
+SWARM is the flag's value if the flag is given (it overrides the hive config, so `--swarm 1` forces a sequential flight; a bad `swarm` in the config is still refused by the hive check even when the flag is valid), else the hive config's `swarm`, else 1. SWARM 1 is a plain flight, exactly as before. Parallel filling is not built yet: with SWARM above 1, tell the Beekeeper when the flight starts that a swarm of <SWARM> was asked for and that cells are still filled one at a time, and write the same line (`swarm: <SWARM> requested, filled one at a time`) near the top of `harvest.md`. Nothing else changes.
+
 1. Hive check: `.beehive/hive-rules.md` must exist, and in a git repo `.gitignore` must ignore `.beehive/flights/`. If either is missing, stop and tell the Beekeeper to run `/beehive:init` and commit the result first. Then check the hive config (section "Hive config") before any bee runs.
-2. Resolve the flower from the argument:
+2. Resolve the flower from the flower token (the argument without the swarm flag):
    - An existing file (the argument is a path that exists; a file wins over a tracker reading of the same text): a hand-written flower. FLOWER_ID = the filename without `.md`. Run the ID clash check (see "Stable IDs and re-flying") before anything is created. Nothing else changes for it.
    - A ticket reference: a ticket URL, `<tracker>:<key>` (`gh:12`, `github:12`, `linear:ABC-12`, `jira:PROJ-5`) or a bare key like `ABC-12`. Write a snapshot, see "Snapshot from a tracker ticket". The URL and the short form of the same ticket give the same flight.
    - Anything else: stop and tell the Beekeeper the argument is neither a file nor a ticket reference.
@@ -100,7 +109,7 @@ Re-flying when the branch `hive/<FLOWER_ID>` already exists is not handled. Do n
 
 `.beehive/hive.yml` holds the Beekeeper's model and effort settings. It is optional: a missing, empty or key-less file means every bee runs on its own defaults (the `model` and `effort` in its frontmatter, `${CLAUDE_SKILL_DIR}/../../agents/bee-<role>.md`).
 
-Read it during the hive check. Shape: `queen:` (`model`, `effort`), `bees:` (keys `scout`, `worker`, `guard`, `inspector`, `grader`, each with optional `model` and `effort`), `max_attempts:` (whole number, default 3), `royal_jelly:` (the word `off`, or `model`, `effort`, `on_attempt`; defaults opus, medium, 3), `guards:` (a list, see "Guards").
+Read it during the hive check. Shape: `queen:` (`model`, `effort`), `bees:` (keys `scout`, `worker`, `guard`, `inspector`, `grader`, each with optional `model` and `effort`), `max_attempts:` (whole number, default 3), `swarm:` (whole number from 1 to 8; absent or 1 means one cell at a time), `royal_jelly:` (the word `off`, or `model`, `effort`, `on_attempt`; defaults opus, medium, 3), `guards:` (a list, see "Guards").
 
 Set MAX_ATTEMPTS to `max_attempts` (else 3). Set ROYAL_JELLY to `off` if `royal_jelly: off`, else to the model, effort and on_attempt it names, with defaults for missing keys. A `royal_jelly:` key with no value is the defaults.
 
@@ -109,6 +118,7 @@ Refuse the flight before any bee runs, and name each problem, if:
 - a `model` (in `queen` or a bee) is not exactly `haiku`, `sonnet`, `opus` or `fable`. Full model IDs are not allowed here.
 - an `effort` (in `queen`, a bee or `royal_jelly`) is not `low`, `medium`, `high`, `xhigh` or `max`
 - `max_attempts` is not a whole number of 1 or more
+- `swarm` is not a whole number from 1 to 8 (`0`, a negative number, a decimal, text, `true` and an empty value all fail). Say it as `swarm in the hive config must be a whole number from 1 to 8`.
 - `royal_jelly` is anything but `off` or a map with only the keys `model`, `effort` and `on_attempt`, its `model` is not `haiku`, `sonnet`, `opus` or `fable`, or its `on_attempt` is not a whole number of 1 or more
 - royal jelly is not off and its `on_attempt` (the default 3 if unset) is greater than MAX_ATTEMPTS. Tell the Beekeeper to lower `on_attempt` or set `royal_jelly: off`.
 - `guards` is anything but a list (a missing key, `guards:` with no value and `[]` all mean no guards), or a guard is not a map with only the keys `name`, `run`, `when` and `timeout`, or has no `name` or no `run` (both must be non-empty text), or its `when` is not `cell`, `harvest` or `both`, or its `timeout` is not a whole number of seconds from 1 to 600, or two guards share a `name`. Say which guard (by position and name) is wrong.
@@ -132,9 +142,11 @@ Zero guards is a valid hive, but nothing is then built, linted or tested mechani
 
 Send a `beehive:bee-scout` with the flower path, flight folder path, hive rules path and its brief path if it exists. It explores the codebase and writes:
 - `comb.md` (approach and ordered cell list)
-- `cells/C<n>.md` per cell (context, scope, acceptance checks, tests)
+- `cells/C<n>.md` per cell (a `Depends on:` line, expected files, context, scope, acceptance checks, tests)
 
 It returns `COMB: OK`, `COMB: NEEDS_INPUT` or `COMB: TOO_BIG`. On anything but OK, stop and report to the Beekeeper. Note its `Skills used` line. Do not read every cell file yourself unless you need to resolve a problem.
+
+Dependency contract: every cell file has a line `Depends on: none` or `Depends on: C<a>, C<b>` (earlier cells only) and an `## Expected files` section. The scout writes them on every flight. With SWARM 1 they are ignored. With SWARM above 1, check with `grep` (never by reading the files) that each cell file has both (`^Depends on:` and `^## Expected files`). If any lacks one, stop before any worker runs and name the cells, because a missing `Depends on:` line must never be read as "no dependencies".
 
 ## 2. Fill each cell (in comb order, one at a time)
 
