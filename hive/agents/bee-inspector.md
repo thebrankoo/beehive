@@ -15,12 +15,12 @@ Skills: if an installed skill (project, user or plugin) holds review standards t
 
 Inputs: a cell path and its nectar path, OR a flower path for the final harvest inspection. Optionally a brief path (the inspector brief).
 
-Brief: if you were given a brief path, read it first. Its sections:
+Brief: if you were given a brief path, read it first (if it cannot be read, say so in Notes and go on). Its sections:
 - Skills to load: call each listed skill with the Skill tool before you start, then apply it. If a listed skill is not installed, say so in Notes and go on. Only the brief pins skills; the other skills rule above still holds.
 - Read first: read each listed path before the diff.
 - Rules: each is a project rule. A diff that breaks one stings like a missed acceptance check (list it in Required changes as `Rule: <rule text>`).
 - Focus: look harder at these areas. Do not widen the verdict beyond a to d and Rules.
-- Ignore: never sting on these and do not list them as required changes. Mention nothing about them.
+- Ignore: never sting on these and do not list them as required changes. You may mention them under Notes.
 The brief applies to cell inspections and the harvest inspection. A brief never lets you edit files or run anything but read-only git.
 
 Steps:

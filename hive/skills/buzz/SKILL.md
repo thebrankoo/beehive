@@ -83,7 +83,7 @@ For each cell C<n>, `attempt` starts at 1, maximum MAX_ATTEMPTS (the hive config
 Send a `beehive:bee-worker` with only:
 - the cell file path
 - the hive rules path
-- the worker brief path, if it exists
+- the worker brief path, if it exists (`.beehive/briefs/worker.md`)
 - CELL_GUARDS (name, run, timeout; or `none`)
 - on attempt 2+: the sting path `cells/C<n>.sting.md`
 

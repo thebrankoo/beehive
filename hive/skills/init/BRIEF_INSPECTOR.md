@@ -14,4 +14,4 @@
 <!-- Areas to look at harder, e.g. `- error handling in network code`. -->
 
 ## Ignore
-<!-- Things the inspector never stings on, e.g. `- generated files under Sources/Generated`. -->
+<!-- Things the inspector never stings on, e.g. `- generated files under build/`. -->
