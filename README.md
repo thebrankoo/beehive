@@ -34,7 +34,7 @@ Terms: see [docs/GLOSSARY.md](docs/GLOSSARY.md). Current state and next steps: [
 hive/                             the beehive plugin
   .claude-plugin/plugin.json      plugin manifest (name, version)
   skills/buzz/                    /beehive:buzz (Queen instructions)
-  skills/init/                    /beehive:init (sets up a repo, holds FLOWER_TEMPLATE.md and HIVE_TEMPLATE.yml)
+  skills/init/                    /beehive:init (sets up a repo, holds FLOWER_TEMPLATE.md, HIVE_TEMPLATE.yml and BRIEF_INSPECTOR.md)
   agents/                         bee-scout, bee-worker, bee-guard, bee-inspector
 scripts/try-example.sh            set up examples/tiny-calc in /tmp for a test flight
 examples/tiny-calc/               tiny Python project with flowers CALC-1 and CALC-2 and two guards
@@ -58,6 +58,7 @@ In the target repo, run `/beehive:init` once. It:
 - adds `.beehive/flights/` to `.gitignore`
 - creates `.beehive/hive.yml`, the hive config (skipped if it exists)
 - writes `.beehive/hive-rules.md` (project conventions only, no commands), drafted from CLAUDE.md, README and CONTRIBUTING. Check it once.
+- creates `.beehive/briefs/inspector.md`, a template for the inspector brief (see Briefs). Never overwritten.
 - detects guard candidates (build, lint, test commands) from manifests, CI files, CLAUDE.md, README and CONTRIBUTING, shows them, and writes only the ones you pick. Pick none and `guards:` stays empty (see Guards). Init never runs the commands.
 - suggests a `permissions.allow` list for `.claude/settings.json`: git read and commit commands plus one entry per picked guard. Push and PR creation are never included. Written only on your yes.
 
@@ -119,6 +120,18 @@ guards:
 ## Skills
 
 Scout, worker and inspector bees have the Skill tool, so they can use skills the Beekeeper already has installed (project, user and plugin skills). The guard bee does not. Bee rules override skill instructions: a worker never commits or pushes, the inspector stays read-only, the scout writes only in the flight folder. Every bee report and nectar ends with a `Skills used` line, and `harvest.md` lists skills used per cell, so you can see which skills mattered. `examples/tiny-calc` ships a project skill (`calc-conventions`) to check this.
+
+## Briefs
+
+A brief is optional project context for one bee, in `.beehive/briefs/<role>.md` (`scout`, `worker` or `inspector`). The Queen passes the path when the file exists and never creates one. Sections:
+
+- `## Skills to load`: skills the bee calls before it starts. Briefs are the only place to pin skills; the bee's `Skills used` line shows them.
+- `## Read first`: files to read before the work.
+- `## Rules`: project rules. For the inspector, a broken rule stings like a missed acceptance check.
+- `## Focus`: areas to look at harder.
+- `## Ignore`: things the inspector never stings on.
+
+The inspector brief is the main one and applies to cell inspections and the harvest inspection. `examples/tiny-calc` ships one that pins `calc-conventions` and has a docstring rule. `harvest.md` lists the briefs used.
 
 ## Fly
 

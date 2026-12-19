@@ -17,6 +17,7 @@ Flower: $ARGUMENTS
 - Sting: feedback that sends a cell back for rework (`C<n>.sting.md`).
 - Royal jelly: escalation to a stronger model and effort from a chosen attempt on (default attempt 3).
 - Capped cell: approved and committed. Dead cell: failed all attempts.
+- Brief: optional project context for one bee (`.beehive/briefs/<role>.md`, role `scout`, `worker` or `inspector`). Sections: Skills to load, Read first, Rules, Focus, Ignore.
 - Hive rules: `.beehive/hive-rules.md` (project conventions only, no commands).
 - Guard: one mechanical check from `guards` in the hive config. Its exit code decides. Guard log: the full output of a guard run (`cells/C<n>.guard.md`, `harvest.guard.md`).
 - Comb branch: `hive/<FLOWER_ID>`. Honey: all capped cells after the final check.
@@ -29,6 +30,8 @@ Flower: $ARGUMENTS
 3. FLOWER_ID = the flower filename without `.md`.
 4. If this is a git repo: the working tree must be clean (if not, stop and tell the Beekeeper). Create and switch to the comb branch `hive/<FLOWER_ID>`. Never push. Never open a honeypot unless the Beekeeper asks.
 5. Read `.beehive/hive-rules.md`. Create `.beehive/flights/<FLOWER_ID>/cells/`.
+
+Briefs: for each role in `scout`, `worker`, `inspector`, the brief exists if `.beehive/briefs/<role>.md` exists. Briefs are optional: never stop for a missing one and never create one. Whenever you send that role, pass its brief path in the prompt (for the inspector on cells and at harvest, for the scout once, for every worker attempt). Pass the path only, not the contents. Briefs are the only place to pin skills: do not add skills to a bee's prompt yourself. The guard bee gets no brief. Note in `harvest.md` which briefs were used.
 
 Bees are plugin agents: always send them by their full name (`beehive:bee-scout`, `beehive:bee-worker`, `beehive:bee-guard`, `beehive:bee-inspector`).
 
@@ -66,7 +69,7 @@ Zero guards is a valid hive, but nothing is then built, linted or tested mechani
 
 ## 1. Scout
 
-Send a `beehive:bee-scout` with the flower path, flight folder path and hive rules path. It explores the codebase and writes:
+Send a `beehive:bee-scout` with the flower path, flight folder path, hive rules path and its brief path if it exists. It explores the codebase and writes:
 - `comb.md` (approach and ordered cell list)
 - `cells/C<n>.md` per cell (context, scope, acceptance checks, tests)
 
@@ -80,6 +83,7 @@ For each cell C<n>, `attempt` starts at 1, maximum MAX_ATTEMPTS (the hive config
 Send a `beehive:bee-worker` with only:
 - the cell file path
 - the hive rules path
+- the worker brief path, if it exists
 - CELL_GUARDS (name, run, timeout; or `none`)
 - on attempt 2+: the sting path `cells/C<n>.sting.md`
 
@@ -92,9 +96,9 @@ If CELL_GUARDS is empty, skip to 2c. Otherwise send a `beehive:bee-guard` with C
 FAIL: overwrite `C<n>.sting.md` with `## Attempt <attempt> - stung by guard`, the failing guard's name and exit code, its error lines (at most 15) and the guard log path, increment attempt, back to 2a. Skip the inspector on a failed guard. Do not overrule a verdict: a guard that fails stays failed until it exits 0.
 
 ### 2c. Inspector (judgement gate)
-Send a `beehive:bee-inspector` with the cell path and nectar path. It reviews the uncommitted diff against the cell's acceptance checks and returns `VERDICT: CAP` or `VERDICT: STING` with numbered required changes, plus a `Skills used` line. Note it for the harvest report.
+Send a `beehive:bee-inspector` with the cell path, nectar path and the inspector brief path if it exists. It reviews the uncommitted diff against the cell's acceptance checks and returns `VERDICT: CAP` or `VERDICT: STING` with numbered required changes, plus a `Skills used` line. Note it for the harvest report.
 - CAP: save its report to `C<n>.inspection.md`, commit as `<FLOWER_ID> C<n>: <cell title>`, mark the cell `[x] capped` in `comb.md`, next cell.
-- STING: overwrite `C<n>.sting.md` with `## Attempt <attempt> - stung by inspector` plus its required changes, increment attempt, back to 2a. Each worker is a fresh bee, so the sting must be self contained.
+- STING (including a broken brief Rule): overwrite `C<n>.sting.md` with `## Attempt <attempt> - stung by inspector` plus its required changes, increment attempt, back to 2a. Each worker is a fresh bee, so the sting must be self contained.
 
 ### 2d. Dead cell
 If attempt would exceed MAX_ATTEMPTS: `git stash push -u -m "beehive <FLOWER_ID> C<n> dead cell"`, mark the cell `[!] dead` in `comb.md`, and end the flight. Later cells usually depend on earlier ones. Write the harvest report (section 3, step 4) with the flight marked failed.
@@ -103,9 +107,9 @@ If attempt would exceed MAX_ATTEMPTS: `git stash push -u -m "beehive <FLOWER_ID>
 
 After all cells are capped:
 1. If HARVEST_GUARDS is not empty, send a `beehive:bee-guard` with HARVEST_GUARDS in order and the log path `.beehive/flights/<FLOWER_ID>/harvest.guard.md`. If it is empty, skip it.
-2. Send a `beehive:bee-inspector` on the full comb branch diff against the flower's acceptance criteria (pass the flower path).
+2. Send a `beehive:bee-inspector` on the full comb branch diff against the flower's acceptance criteria (pass the flower path and the inspector brief path if it exists).
 3. If either fails, add one extra cell C<last+1> built from the sting and run section 2 for it.
-4. Write `.beehive/flights/<FLOWER_ID>/harvest.md`: per cell, attempts, the model and effort each bee ran on, and for cells that used royal jelly a line `royal jelly: attempts <first> to <last> (<model>, <effort>)` (`attempt <n>` if only one) (`royal jelly: none` otherwise), skills used by the worker and inspector (and the scout, once for the flight; `none` if none), the guards that ran with their exit codes (cell guards per cell, harvest guards once); final verdicts; overall result; anything the Beekeeper must check by hand. If there were no guards, start the report with `WARNING: no guards ran. Nothing was built, linted or tested mechanically.` (for one empty stage: `WARNING: no cell guards ran` or `WARNING: no harvest guards ran`).
+4. Write `.beehive/flights/<FLOWER_ID>/harvest.md`: per cell, attempts, the model and effort each bee ran on, and for cells that used royal jelly a line `royal jelly: attempts <first> to <last> (<model>, <effort>)` (`attempt <n>` if only one) (`royal jelly: none` otherwise), briefs used, skills used by the worker and inspector (and the scout, once for the flight; `none` if none), the guards that ran with their exit codes (cell guards per cell, harvest guards once); final verdicts; overall result; anything the Beekeeper must check by hand. If there were no guards, start the report with `WARNING: no guards ran. Nothing was built, linted or tested mechanically.` (for one empty stage: `WARNING: no cell guards ran` or `WARNING: no harvest guards ran`).
 5. Tell the Beekeeper in a few lines: comb branch, cells capped, dead cells, harvest report path, the same warning if guards were missing, and ask whether to open the honeypot.
 
 ## Rules

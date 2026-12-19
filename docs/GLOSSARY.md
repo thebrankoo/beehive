@@ -15,7 +15,7 @@
 | Grader bee | Grades the honey for risk at harvest. Informs, never blocks or stings | `bee-grader.md` |
 | Grade | Risk of the honey: low, medium or high, with reasons. Shown in the harvest report, the honeypot body and a `risk:<level>` label | |
 | Skills used | Line in every scout, worker and inspector report (and in the nectar) naming the installed skills (project, user, plugin) the bee called, or `none`. The guard bee has no Skill tool. Bee rules override skill instructions. Listed per cell in the harvest report | `Skills used` in reports, nectar and `harvest.md` |
-| Brief | Optional project context for one bee: skills to load, files to read first, rules, focus, ignore | `.beehive/briefs/<role>.md` |
+| Brief | Optional project context for one bee (`scout`, `worker`, `inspector`; the guard bee gets none). Sections: Skills to load (called before the bee starts; briefs are the only place to pin skills), Read first, Rules (a broken one stings the inspector's verdict like a missed acceptance check), Focus (look harder), Ignore (never sting). The Queen passes the path when the file exists. The inspector brief applies to cell inspections and the harvest inspection. Init creates an inspector template and never overwrites a brief | `.beehive/briefs/<role>.md` |
 | Hive config | The Beekeeper's settings: model and effort for the Queen and each bee, passed by the Queen as per-call overrides, plus `max_attempts`, `royal_jelly` and `guards`. Missing keys fall back to each bee's defaults | `.beehive/hive.yml` |
 | Flower | A ticket | `.beehive/meadow/<ID>.md` |
 | Meadow | Folder of flowers (backlog) | `.beehive/meadow/` |
