@@ -23,13 +23,31 @@ Flower: $ARGUMENTS
 
 ## 0. Prepare the flight
 
-1. Hive check: `.beehive/hive-rules.md` must exist, and in a git repo `.gitignore` must ignore `.beehive/flights/`. If either is missing, stop and tell the Beekeeper to run `/beehive:init` and commit the result first.
+1. Hive check: `.beehive/hive-rules.md` must exist, and in a git repo `.gitignore` must ignore `.beehive/flights/`. If either is missing, stop and tell the Beekeeper to run `/beehive:init` and commit the result first. Then check the hive config (section "Hive config") before any bee runs.
 2. Read the flower. If it has no goal or no acceptance criteria, stop and tell the Beekeeper what is missing.
 3. FLOWER_ID = the flower filename without `.md`.
 4. If this is a git repo: the working tree must be clean (if not, stop and tell the Beekeeper). Create and switch to the comb branch `hive/<FLOWER_ID>`. Never push. Never open a honeypot unless the Beekeeper asks.
 5. Read `.beehive/hive-rules.md`. Create `.beehive/flights/<FLOWER_ID>/cells/`.
 
 Bees are plugin agents: always send them by their full name (`beehive:bee-scout`, `beehive:bee-worker`, `beehive:bee-guard`, `beehive:bee-inspector`).
+
+## Hive config
+
+`.beehive/hive.yml` holds the Beekeeper's model and effort settings. It is optional: a missing, empty or key-less file means every bee runs on its own defaults (the `model` and `effort` in its frontmatter, `${CLAUDE_SKILL_DIR}/../../agents/bee-<role>.md`).
+
+Read it during the hive check. Shape: `queen:` (`model`, `effort`), `bees:` (keys `scout`, `worker`, `guard`, `inspector`, each with optional `model` and `effort`), `guards:` (a list, not used for model settings).
+
+Refuse the flight before any bee runs, and name each problem, if:
+- `bees` has a key that is not `scout`, `worker`, `guard` or `inspector`
+- a `model` (in `queen` or a bee) is not exactly `haiku`, `sonnet`, `opus` or `fable`. Full model IDs are not allowed here.
+- an `effort` (in `queen` or a bee) is not `low`, `medium`, `high`, `xhigh` or `max`
+
+Warn the Beekeeper (and fly on) if:
+- `CLAUDE_CODE_EFFORT_LEVEL` is set (check with `printenv`). It beats the per-call effort, so effort settings in the hive config are ignored.
+- `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is set. It beats the per-call model, so model settings are ignored.
+- `queen.model` is set and differs from the model of this session. A running session cannot switch its own model.
+
+On every bee call, pass `model` and `effort` on the Agent call for each key the hive config sets for that bee. Omit a key that is not set, so the bee's frontmatter default applies. Record for each bee the model and effort it ran on (the passed value, else the frontmatter default) for the harvest report.
 
 ## 1. Scout
 
@@ -49,7 +67,7 @@ Send a `beehive:bee-worker` with only:
 - the hive rules path
 - on attempt 2+: the sting path `cells/C<n>.sting.md`
 
-Royal jelly: attempts 1 and 2 use the worker's default model (haiku). On attempt 3 send it with the `model: sonnet` parameter on the Agent call.
+Royal jelly: attempts 1 and 2 use the worker's model from the hive config (else its default). On attempt 3 send it with the `model: sonnet` parameter on the Agent call, which wins over the hive config model. The effort stays as configured.
 
 It writes `C<n>.nectar.md` and returns `STATUS: DONE` or `STATUS: BLOCKED`. BLOCKED: write its blocker into the sting, count a failed attempt, go to the next attempt or 2d.
 
@@ -71,10 +89,11 @@ After all cells are capped:
 1. Send a `beehive:bee-guard` in verify mode with `scope: full`.
 2. Send a `beehive:bee-inspector` on the full comb branch diff against the flower's acceptance criteria (pass the flower path).
 3. If either fails, add one extra cell C<last+1> built from the sting and run section 2 for it.
-4. Write `.beehive/flights/<FLOWER_ID>/harvest.md`: per cell, attempts, models used (note royal jelly), final verdicts; overall result; anything the Beekeeper must check by hand.
+4. Write `.beehive/flights/<FLOWER_ID>/harvest.md`: per cell, attempts, the model and effort each bee ran on (note royal jelly), final verdicts; overall result; anything the Beekeeper must check by hand.
 5. Tell the Beekeeper in a few lines: comb branch, cells capped, dead cells, harvest report path, and ask whether to open the honeypot.
 
 ## Rules
+- Settings come from the hive config only. Never invent a model or effort for a bee.
 - Never edit source files yourself. Code changes go through a worker.
 - Pass file paths to bees, not file contents.
 - Summarize bee reports to the Beekeeper; do not paste them in full.

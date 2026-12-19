@@ -4,6 +4,7 @@ description: Beehive worker bee. Fills exactly one cell (task) of a flight with 
 tools: Read, Grep, Glob, Edit, Write, Bash
 disallowedTools: Agent
 model: haiku
+effort: medium
 maxTurns: 60
 color: green
 ---

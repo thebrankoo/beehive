@@ -11,7 +11,7 @@ A software factory for Claude Code. One flower (ticket) in, honey (a reviewed, t
         |
    Queen (main session)
         |
-   Scout bee (sonnet)      -> comb.md + cells/C1..Cn.md
+   Scout bee (opus)        -> comb.md + cells/C1..Cn.md
         |
    for each cell:
      Worker bee (haiku, sonnet with royal jelly on 3rd try) -> code + C<n>.nectar.md
@@ -34,7 +34,7 @@ Terms: see [docs/GLOSSARY.md](docs/GLOSSARY.md). Current state and next steps: [
 hive/                             the beehive plugin
   .claude-plugin/plugin.json      plugin manifest (name, version)
   skills/buzz/                    /beehive:buzz (Queen instructions)
-  skills/init/                    /beehive:init (sets up a repo, holds FLOWER_TEMPLATE.md)
+  skills/init/                    /beehive:init (sets up a repo, holds FLOWER_TEMPLATE.md and HIVE_TEMPLATE.yml)
   agents/                         bee-scout, bee-worker, bee-guard, bee-inspector
 scripts/try-example.sh            set up examples/tiny-calc in /tmp for a test flight
 examples/tiny-calc/               tiny Python project with one flower (CALC-1)
@@ -56,10 +56,31 @@ Update later with `/plugin marketplace update beehive`. Bump `version` in `hive/
 In the target repo, run `/beehive:init` once. It:
 - copies the flower template to `.beehive/meadow/FLOWER_TEMPLATE.md`
 - adds `.beehive/flights/` to `.gitignore`
+- creates `.beehive/hive.yml`, the hive config (skipped if it exists)
 - has a guard bee write `.beehive/hive-rules.md` (build, lint, test commands). Check it once.
 - suggests a `permissions.allow` list for `.claude/settings.json` and writes it only on your yes
 
 Commit the result. `/beehive:buzz` refuses to fly without the hive rules and the gitignore line.
+
+## Hive config
+
+`.beehive/hive.yml` sets model and effort per bee. Every key is optional; a missing key uses the bee's own default.
+
+| Bee | Default model | Default effort |
+|---|---|---|
+| scout | opus | high |
+| worker | haiku | medium |
+| guard | haiku | low |
+| inspector | sonnet | high |
+
+```yaml
+bees:
+  worker:
+    model: sonnet
+    effort: medium
+```
+
+Models are aliases only: `haiku`, `sonnet`, `opus`, `fable`. Effort: `low`, `medium`, `high`, `xhigh`, `max`. The Queen checks the file before any bee runs and refuses unknown bee names, other models and bad effort values. It warns if `CLAUDE_CODE_EFFORT_LEVEL` or `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is set (they beat the config) or if the session model differs from `queen.model`. The harvest report lists the model and effort each bee ran on. Per-call effort needs Claude Code 2.1.292 or later. See [ADR 0001](docs/adr/0001-hive-config-via-per-call-overrides.md).
 
 ## Fly
 

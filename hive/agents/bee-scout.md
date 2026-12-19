@@ -3,7 +3,8 @@ name: bee-scout
 description: "Beehive scout bee. Explores the codebase for one flower (ticket) and maps the comb into small, ordered, independently verifiable cells. Use only when the Queen sends it."
 tools: Read, Grep, Glob, Write, Bash
 disallowedTools: Agent, Edit
-model: sonnet
+model: opus
+effort: high
 maxTurns: 40
 color: blue
 ---

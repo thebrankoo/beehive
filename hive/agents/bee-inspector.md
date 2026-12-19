@@ -4,6 +4,7 @@ description: Beehive inspector bee. Reviews a worker's uncommitted diff (or the 
 tools: Read, Grep, Glob, Bash
 disallowedTools: Agent, Edit, Write
 model: sonnet
+effort: high
 maxTurns: 30
 color: purple
 ---

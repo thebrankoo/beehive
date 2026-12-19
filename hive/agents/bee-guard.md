@@ -4,6 +4,7 @@ description: Beehive guard bee. Mechanical gate that runs build, lint and tests 
 tools: Read, Grep, Glob, Bash, Write
 disallowedTools: Agent, Edit
 model: haiku
+effort: low
 maxTurns: 30
 color: yellow
 ---

@@ -1,0 +1,19 @@
+# Beehive hive config. Committed with the repo.
+# Every key is optional. A missing key falls back to the bee's own default.
+# Models: haiku, sonnet, opus, fable. Effort: low, medium, high, xhigh, max.
+
+# Used only where Beehive launches Claude itself. An interactive flight warns if
+# the session model differs.
+queen: {}
+#  model: opus
+#  effort: high
+
+# Per bee overrides, passed by the Queen on every call.
+# Bee names: scout, worker, guard, inspector.
+bees: {}
+#  worker:
+#    model: sonnet
+#    effort: medium
+
+# Mechanical checks. None until you add them.
+guards: []

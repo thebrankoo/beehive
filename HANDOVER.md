@@ -1,7 +1,7 @@
 # Beehive handover
 
 Date: 2026-12-19
-Status: v1 written and packaged as the `beehive` plugin (0.1.0). Not yet run end to end in a real Claude Code session. This is the initial setup; expect the prompts and flow to change a lot after the first flights.
+Status: v1 written and packaged as the `beehive` plugin (0.2.0). Not yet run end to end in a real Claude Code session. This is the initial setup; expect the prompts and flow to change a lot after the first flights.
 
 ## Goal
 
@@ -13,11 +13,12 @@ A universal (not iOS-specific) software factory that runs on a plain Claude subs
 - `/beehive:buzz` skill (`hive/skills/buzz/SKILL.md`): Queen instructions for the full flight: hive check, prepare, scout, cell loop, dead-cell handling, harvest, report.
 - `/beehive:init` skill (`hive/skills/init/SKILL.md`): one-time repo setup: flower template, gitignore, hive rules via a guard bee, suggested permission allow list (written only on the Beekeeper's yes).
 - Four bees (`hive/agents/`), sent as `beehive:bee-<role>`:
-  - `bee-scout` sonnet, read + write in flight folder only, writes comb and cells.
-  - `bee-worker` haiku, edits code, never commits, writes nectar.
-  - `bee-guard` haiku, runs build/lint/test, writes hive rules on first flight, never edits code.
-  - `bee-inspector` sonnet, read-only, CAP or STING.
+  - `bee-scout` opus/high, read + write in flight folder only, writes comb and cells.
+  - `bee-worker` haiku/medium, edits code, never commits, writes nectar.
+  - `bee-guard` haiku/low, runs build/lint/test, writes hive rules on first flight, never edits code.
+  - `bee-inspector` sonnet/high, read-only, CAP or STING.
 - All bees have `Agent` in `disallowedTools`, so no nested bees.
+- Hive config `.beehive/hive.yml` (ticket #2, ADR 0001): `/beehive:init` copies `HIVE_TEMPLATE.yml`; the Queen validates it in the hive check and passes `model` and `effort` on every bee call; the harvest report records them. Bee frontmatter holds the defaults. Not yet flown: verify with worker set to sonnet on tiny-calc.
 - `scripts/try-example.sh` + `examples/tiny-calc` for a quick test flight (Python stdlib only, flower CALC-1). Load the plugin with `--plugin-dir`.
 - `docs/GLOSSARY.md`.
 
