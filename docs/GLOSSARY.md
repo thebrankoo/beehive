@@ -18,7 +18,7 @@
 | Brief | Optional project context for one bee (`scout`, `worker`, `inspector`, `grader`; the guard bee gets none). Sections: Skills to load (called before the bee starts; briefs are the only place to pin skills), Read first, Rules (a broken one stings the inspector's verdict like a missed acceptance check), Minimum levels (grader brief only: `<area>: <level>` floors for the grade), Focus (look harder), Ignore (never sting; for the grader, does not count toward risk). The Queen passes the path when the file exists. The inspector brief applies to cell inspections and the harvest inspection. Init creates inspector and grader templates and never overwrites a brief | `.beehive/briefs/<role>.md` |
 | Hive config | The Beekeeper's settings: model and effort for the Queen and each bee, passed by the Queen as per-call overrides, plus `max_attempts`, `royal_jelly` and `guards`. Missing keys fall back to each bee's defaults | `.beehive/hive.yml` |
 | Flower | A ticket, the work order for a flight. Hand-written in the meadow, or a snapshot the Queen writes from a tracker ticket. Bees only get its path | `.beehive/meadow/<ID>.md`, or `flower.md` in the flight folder |
-| Snapshot | A flower the Queen wrote from a tracker ticket (GitHub issue URL so far). Standard flower template, starts with a `Source:` line (tracker, key, URL), leaves out comments and attachments. Fetched again on every flight. With no acceptance criteria in the ticket the Queen stops and never drafts them. Flower ID for a GitHub issue is `GH-<number>` | `.beehive/flights/<ID>/flower.md` (gitignored) |
+| Snapshot | A flower the Queen wrote from a tracker ticket (a ticket URL or `<tracker>:<key>`, from GitHub, Linear, Jira or any tracker the session has a tool for). Standard flower template, starts with a `Source:` line (tracker, key, URL), leaves out comments and attachments. Fetched again on every flight. With no acceptance criteria in the ticket the Queen stops and never drafts them. Flower ID is `GH-<number>` for GitHub, otherwise the ticket key (`ABC-12`). When the tracker cannot be told from a key the Queen asks and never guesses; with no tool that reaches the tracker it stops before any bee and names what is missing | `.beehive/flights/<ID>/flower.md` (gitignored) |
 | Meadow | Folder of flowers (backlog) | `.beehive/meadow/` |
 | Flight | One run of `/beehive:buzz` on one flower | `.beehive/flights/<ID>/` |
 | Comb | The plan for a flight | `comb.md` |
@@ -35,7 +35,7 @@
 | Honeypot | Pull request. The body starts with the grade line, followed by the harvest report, and carries a `risk:low`, `risk:medium` or `risk:high` label. Without the GitHub CLI or a GitHub remote the label (and the PR without the CLI) is skipped and the Queen says so | pushed and opened only on the Beekeeper's yes |
 | Harvest | Final full guard + inspection, then the grade and the report | `harvest.md` |
 | Swarm | Parallel workers in separate worktrees (not built yet) | |
-| `/beehive:buzz` | Command that launches a flight on a flower file or a GitHub issue URL | |
+| `/beehive:buzz` | Command that launches a flight on a flower file, a ticket URL or `<tracker>:<key>` | |
 | `/beehive:init` | Command that prepares a repo for flights (meadow, gitignore, hive config, guards the Beekeeper picks, hive rules, brief templates, permissions) | |
 
 Verdicts: guard `PASS | FAIL`, inspector `CAP | STING`, worker `DONE | BLOCKED`, scout `COMB: OK | NEEDS_INPUT | TOO_BIG`, grader `RISK: LOW | MEDIUM | HIGH`.

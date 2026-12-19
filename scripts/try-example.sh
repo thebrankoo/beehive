@@ -38,4 +38,8 @@ echo "  fresh repo: scripts/try-example.sh --bare, then /beehive:init (expect gu
 echo "  GitHub issue fixture: launch with PATH=$ROOT/examples/stub-gh:\$PATH claude --plugin-dir $ROOT/hive --permission-mode acceptEdits"
 echo "    /beehive:buzz https://github.com/beehive-fixtures/tiny-calc/issues/1  (full flight, snapshot in .beehive/flights/GH-1/flower.md)"
 echo "    /beehive:buzz https://github.com/beehive-fixtures/tiny-calc/issues/2  (no acceptance criteria, stops before any bee)"
+echo "  other tracker fixture: launch with PATH=$ROOT/examples/stub-linear:\$PATH claude --plugin-dir $ROOT/hive --permission-mode acceptEdits"
+echo "    /beehive:buzz linear:ABC-12 or the URL https://linear.app/beehive-fixtures/issue/ABC-12/add-modulo  (same flight ABC-12)"
+echo "    /beehive:buzz ABC-12  (the Queen asks Linear or Jira when it cannot tell), linear:ABC-13 (no acceptance criteria, stops)"
+echo "    /beehive:buzz jira:PROJ-5 with the stub on the PATH (no Jira tool: stops before any bee and names the missing tool)"
 echo "  royal jelly fixture: /beehive:buzz .beehive/meadow/CALC-2.md (fixture check fails attempts 1 and 2, royal jelly on attempt 3)"

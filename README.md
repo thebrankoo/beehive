@@ -45,6 +45,8 @@ To try it without touching your own repo, use the example: `scripts/try-example.
 
 To fly from a GitHub issue instead of a flower file: `/beehive:buzz https://github.com/<owner>/<repo>/issues/<n>`. The Queen reads the issue with your `gh`, writes a snapshot flower to `.beehive/flights/GH-<n>/flower.md` (gitignored, `Source:` line on top, no comments or attachments) and flies it. The issue needs acceptance criteria (a checklist or an "Acceptance criteria" section); without them the Queen stops and the Beekeeper adds them or hand-writes a flower. Try it offline with the stub: `PATH=<this repo>/examples/stub-gh:$PATH claude ...`, then `/beehive:buzz https://github.com/beehive-fixtures/tiny-calc/issues/1` (issue 2 has no criteria).
 
+Any tracker works, not only GitHub: `/beehive:buzz` also takes a Linear or Jira URL, or the short form `<tracker>:<key>` (`linear:ABC-12`, `jira:PROJ-5`, `gh:12`), and a bare key like `ABC-12`. The Queen fetches through the tools the session already has (`gh`, a Linear or Atlassian MCP server, a CLI) and Beehive ships no tracker code and has no tracker settings. The URL and the short form of one ticket give the same flight and snapshot. If a key fits more than one tracker (`ABC-12` is Linear or Jira) the Queen asks which; if no tool can reach the tracker it stops before any bee and names what is missing. Try it offline with the stub: `PATH=<this repo>/examples/stub-linear:$PATH claude ...`, then `/beehive:buzz linear:ABC-12` (`linear:ABC-13` has no criteria).
+
 Status: flown end to end on the tiny-calc fixture only. The honeypot has not run against a real GitHub remote yet. See [HANDOVER.md](HANDOVER.md).
 
 ## Repo layout
@@ -59,6 +61,7 @@ hive/                             the beehive plugin
 scripts/try-example.sh            set up examples/tiny-calc in /tmp for a test flight
 examples/tiny-calc/               tiny Python project with flowers CALC-1 and CALC-2 and two guards
 examples/stub-gh/                 stub `gh` with canned issues for GitHub issue flights (put first on the PATH)
+examples/stub-linear/             stub `linear` CLI with canned tickets for non-GitHub tracker flights
 docs/GLOSSARY.md                  Beehive terminology
 HANDOVER.md                       status, decisions, open work
 ```

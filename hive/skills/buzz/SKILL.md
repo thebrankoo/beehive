@@ -1,7 +1,7 @@
 ---
 name: buzz
-description: Launch a Beehive flight on one flower (ticket), given as a flower file or a GitHub issue URL. The Queen sends a Scout to map the comb, then Workers fill each cell, Guards and Inspectors check the nectar, stings send work back, capped cells become honey on the comb branch.
-argument-hint: <path-to-flower.md | GitHub issue URL>
+description: Launch a Beehive flight on one flower (ticket), given as a flower file, or a ticket from any tracker (URL or `<tracker>:<key>`). The Queen sends a Scout to map the comb, then Workers fill each cell, Guards and Inspectors check the nectar, stings send work back, capped cells become honey on the comb branch.
+argument-hint: <path-to-flower.md | ticket URL | tracker:key>
 disable-model-invocation: true
 ---
 
@@ -30,8 +30,8 @@ Flower: $ARGUMENTS
 1. Hive check: `.beehive/hive-rules.md` must exist, and in a git repo `.gitignore` must ignore `.beehive/flights/`. If either is missing, stop and tell the Beekeeper to run `/beehive:init` and commit the result first. Then check the hive config (section "Hive config") before any bee runs.
 2. Resolve the flower from the argument:
    - An existing file: a hand-written flower. FLOWER_ID = the filename without `.md`. Nothing else changes for it.
-   - A GitHub issue URL (`https://github.com/<owner>/<repo>/issues/<n>`; ignore a trailing slash, query or `#` fragment, and use the plain issue URL for `gh` and `Source:`; pull request URLs are not supported): write a snapshot, see "Snapshot from a GitHub issue". FLOWER_ID = `GH-<n>`.
-   - Anything else: stop and tell the Beekeeper the argument is neither a file nor a GitHub issue URL.
+   - A ticket reference: a ticket URL, `<tracker>:<key>` (`gh:12`, `github:12`, `linear:ABC-12`, `jira:PROJ-5`) or a bare key like `ABC-12`. Write a snapshot, see "Snapshot from a tracker ticket". The URL and the short form of the same ticket give the same flight.
+   - Anything else: stop and tell the Beekeeper the argument is neither a file nor a ticket reference.
 3. Read the flower (for a snapshot, the one you just wrote). If it has no goal or no acceptance criteria, stop and tell the Beekeeper what is missing. For a snapshot with no acceptance criteria use the message in the next section.
 4. If this is a git repo: the working tree must be clean (if not, stop and tell the Beekeeper). Create and switch to the comb branch `hive/<FLOWER_ID>`. Never push. Never open a honeypot unless the Beekeeper says yes (section 4).
 5. Read `.beehive/hive-rules.md`. Create `.beehive/flights/<FLOWER_ID>/cells/`.
@@ -42,17 +42,28 @@ Briefs: for each role in `scout`, `worker`, `inspector`, `grader`, the brief exi
 
 Bees are plugin agents: always send them by their full name (`beehive:bee-scout`, `beehive:bee-worker`, `beehive:bee-guard`, `beehive:bee-inspector`, `beehive:bee-grader`).
 
-## Snapshot from a GitHub issue
+## Snapshot from a tracker ticket
 
-The Queen is the only part that knows about trackers. Beehive ships no API code: use the Beekeeper's own `gh`.
+The Queen is the only part that knows about trackers. Beehive ships no tracker code and the hive config has no `trackers:` section: use the tools the session already has (`gh`, an MCP server for Linear or Atlassian, another CLI). Read only: never comment, edit, label, transition or close a ticket.
 
-1. Fetch with exactly `gh issue view <url> --json number,title,body,url`. Never pass `--comments` and never request the `comments` field. Never run a `gh` command that writes (no comment, edit, label or close). If `gh` is missing, not logged in or the fetch fails, stop and say which, with its error text.
-2. Create `.beehive/flights/GH-<n>/` and write `flower.md` there, overwriting any earlier snapshot (every flight fetches again):
+### Resolve the reference
+Work out the tracker and the key before any tool call:
+- GitHub issue URL `https://github.com/<owner>/<repo>/issues/<n>`: tracker github, key `<n>`. Linear URL `https://linear.app/<workspace>/issue/<KEY>[/slug]`: tracker linear. Atlassian URL `https://<site>.atlassian.net/browse/<KEY>`: tracker jira. Ignore a trailing slash, query or `#` fragment. Pull request URLs are not supported. Another host: the tracker is the host name and the key is the ticket id in the path; if you cannot find a key, ask.
+- `<tracker>:<key>`: the part before the first colon names the tracker (`gh` means github). `gh:12` needs the repo from the git remote `origin`; if it is not a GitHub remote, stop and say so.
+- A bare key (`ABC-12`): infer the tracker from the git remote and the tools you have (a Linear tool only, a Jira tool only). If more than one tracker fits, or none can be told, ask the Beekeeper which tracker it is and wait. Never guess. A bare number is a GitHub issue only when `origin` is a GitHub remote.
+
+FLOWER_ID: `GH-<n>` for github, otherwise the key as written (`ABC-12`, `PROJ-5`).
+
+### Fetch
+Pick a tool that can read that tracker: the CLI or MCP tool the session already has (for GitHub, exactly `gh issue view <url> --json number,title,body,url`, with no `--comments` and no `comments` field). Fetch only the title, the description and the ticket URL; never request comments. If no tool can reach the tracker, or `gh` is not logged in, or the fetch fails, stop before any bee runs: write nothing, make no branch, and say which tool is missing or failing (for example "No tool for Linear. Add a Linear MCP server or a CLI that reads Linear tickets, then fly again."), with the error text if there is one.
+
+### Write the snapshot
+Create `.beehive/flights/<FLOWER_ID>/` and write `flower.md` there, overwriting any earlier snapshot (every flight fetches again). The `Source:` line takes the ticket URL the tool returned (or the URL given); the URL and the short form must produce the same file.
 
 ```
-Source: github GH-<n> <issue url>
+Source: <tracker> <FLOWER_ID> <ticket url>
 
-# <issue title>
+# <ticket title>
 
 ## Goal
 <the description text, copied, minus any acceptance section>
@@ -62,12 +73,12 @@ Source: github GH-<n> <issue url>
 2. <item>
 
 ## Out of scope
-<only if the issue has such a section>
+<only if the ticket has such a section>
 ```
 
-3. Acceptance criteria come only from the issue text. If the issue has a section headed "Acceptance criteria", "Acceptance" or "Done when", its items are the criteria (checklists elsewhere do not count). Only if there is no such section, a checklist (`- [ ]` lines) counts, and only when it is not under a heading such as Context, Steps or Tasks. Copy each item as written, as a numbered list, without the checkbox. Copy other sections that match the flower template (Context, Out of scope, Notes) as written. Add nothing the issue does not say.
-4. Comments and attachments stay out of the snapshot. A link in the issue text stays as text; do not fetch it.
-5. No acceptance criteria in the issue: stop before any bee runs: write no `flower.md`, no comb and make no branch. Tell the Beekeeper plainly: "Acceptance criteria are required. Issue <url> has none. Fix it either way: add acceptance criteria to the issue (a checklist or an 'Acceptance criteria' section) and fly again, or hand-write a flower in `.beehive/meadow/` and fly that." Never draft criteria yourself, and never take them from anywhere but the issue text.
+1. Acceptance criteria come only from the ticket text. If the ticket has a section headed "Acceptance criteria", "Acceptance" or "Done when", its items are the criteria (checklists elsewhere do not count). Only if there is no such section, a checklist (`- [ ]` lines) counts, and only when it is not under a heading such as Context, Steps or Tasks. Copy each item as written, as a numbered list, without the checkbox. Copy other sections that match the flower template (Context, Out of scope, Notes) as written. Add nothing the ticket does not say.
+2. Comments and attachments stay out of the snapshot. A link in the ticket text stays as text; do not fetch it.
+3. No acceptance criteria in the ticket: stop before any bee runs: write no `flower.md`, no comb and make no branch. Tell the Beekeeper plainly: "Acceptance criteria are required. Ticket <url> has none. Fix it either way: add acceptance criteria to the ticket (a checklist or an 'Acceptance criteria' section) and fly again, or hand-write a flower in `.beehive/meadow/` and fly that." Never draft criteria yourself, and never take them from anywhere but the ticket text.
 
 ## Hive config
 

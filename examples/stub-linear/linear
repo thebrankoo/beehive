@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""Stub `linear` CLI for Beehive fixture flights (a non-GitHub tracker).
+
+Usage: linear issue view <KEY|url> --json title,description,url
+Put this folder first on the PATH (scripts/try-example.sh prints the command).
+"""
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ISSUES = {
+    "ABC-12": {
+        "title": "Add modulo",
+        "description": "calc.py needs a modulo function.\n\nSmall calculator module used to test the Beehive end to end. Keep it to one cell if possible.\n\n## Acceptance criteria\n- [ ] `modulo(a, b)` returns a % b.\n- [ ] `modulo(a, 0)` raises `ValueError` with the message \"modulo by zero\".\n- [ ] Unit tests cover both behaviors and pass.\n\n## Out of scope\nChanging add or subtract.\n",
+        "comments": ["SENTINEL-COMMENT: this comment must never reach the snapshot flower."],
+    },
+    "ABC-13": {
+        "title": "Add power",
+        "description": "It would be nice if calc.py could raise a number to a power.\n",
+        "comments": ["SENTINEL-COMMENT: acceptance criteria hidden in a comment must not count."],
+    },
+}
+
+
+def main(argv):
+    if argv[:2] != ["issue", "view"] or len(argv) < 3:
+        sys.stderr.write("stub linear: only 'issue view <KEY|url> --json fields' is stubbed\n")
+        return 2
+    ref = argv[2]
+    m = re.search(r"([A-Z][A-Z0-9]*-\d+)", ref)
+    key = m.group(1) if m else ref
+    issue = ISSUES.get(key)
+    if issue is None:
+        sys.stderr.write("stub linear: issue %s not found\n" % key)
+        return 1
+    full = dict(issue, url="https://linear.app/beehive-fixtures/issue/%s/%s" % (key, issue["title"].lower().replace(" ", "-")))
+    fields = []
+    if "--json" in argv:
+        fields = [f for f in argv[argv.index("--json") + 1].split(",") if f]
+    unknown = [f for f in fields if f not in full]
+    if unknown:
+        sys.stderr.write("Unknown JSON field: %s\n" % ", ".join(unknown))
+        return 1
+    print(json.dumps({f: full[f] for f in fields} if fields else full, indent=2))
+    return 0
+
+
+sys.exit(main(sys.argv[1:]))
