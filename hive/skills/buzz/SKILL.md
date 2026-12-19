@@ -42,8 +42,9 @@ SWARM is the flag's value if the flag is given (it overrides the hive config, so
    - A ticket reference: a ticket URL, `<tracker>:<key>` (`gh:12`, `github:12`, `linear:ABC-12`, `jira:PROJ-5`) or a bare key like `ABC-12`. Write a snapshot, see "Snapshot from a tracker ticket". The URL and the short form of the same ticket give the same flight.
    - Anything else: stop and tell the Beekeeper the argument is neither a file nor a ticket reference.
 3. Read the flower (for a snapshot, the one you just wrote). If it has no goal or no acceptance criteria, stop and tell the Beekeeper what is missing. For a snapshot with no acceptance criteria use the message in the next section.
-4. If this is a git repo: the working tree must be clean (if not, stop and tell the Beekeeper). Create and switch to the comb branch `hive/<FLOWER_ID>`. Never push. Never open a honeypot unless the Beekeeper says yes (section 4).
-5. Read `.beehive/hive-rules.md`. Create `.beehive/flights/<FLOWER_ID>/cells/`.
+4. Leftover check (git repo only, before the comb branch is created and before any bee): run `git worktree list --porcelain` and `git branch --list 'hive-cell/<FLOWER_ID>/*'`. A leftover is any worktree whose absolute path is under the repo's `.beehive/flights/<FLOWER_ID>/worktrees/` (git prints absolute paths; also one git marks prunable) and any branch `hive-cell/<FLOWER_ID>/*`. If there is none, say nothing and go on. Otherwise stop: no bee runs, no comb branch is created and nothing is deleted. Name each leftover and the command that removes it (`git worktree remove --force <path>`, `git branch -D <branch>`, `git worktree prune` for a prunable one), say that a stash named `beehive <FLOWER_ID> C<n> dead cell` or a kept cell branch may hold a dead cell's work, and tell the Beekeeper to check that before removing and to fly again afterwards. Never remove, prune or stash anything yourself.
+5. If this is a git repo: the working tree must be clean (if not, stop and tell the Beekeeper). Create and switch to the comb branch `hive/<FLOWER_ID>`. Never push. Never open a honeypot unless the Beekeeper says yes (section 4).
+6. Read `.beehive/hive-rules.md`. Create `.beehive/flights/<FLOWER_ID>/cells/`.
 
 From here on, "the flower path" is the file path for a hand-written flower and `.beehive/flights/<FLOWER_ID>/flower.md` for a snapshot. Bees get only that path and never learn where the flower came from.
 
@@ -227,6 +228,9 @@ A cherry-pick conflict whose abort does not leave the comb branch clean is not r
 
 ### When all cells are capped
 Check that nothing is left behind: `git worktree prune`, then `git worktree list` must show only the main working tree and `git branch --list 'hive-cell/<FLOWER_ID>/*'` must be empty. Remove the empty `.beehive/flights/<FLOWER_ID>/worktrees/` folder. If a worktree or branch is left, remove it only when its cell is capped, and say so in the report otherwise. Then harvest (section 3), which runs in the main working tree, one step at a time. An extra fix cell is filled sequentially, in the main working tree, as in section 2.
+
+### End-of-flight check
+Every flight in a git repo ends with this check, finished or failed. It is the last step after the harvest report is written (section 3, step 5, and the failed-flight reports in section 2s), and it reports only what is still there after the cleanup in "When all cells are capped" and "Dead cell in a swarm", which stay as they are. Run `git worktree list` and `git branch --list 'hive-cell/<FLOWER_ID>/*'`, with the leftover definition from section 0. A clean result is silent: no line in the report or the message. Otherwise add a `leftover:` line per worktree path or cell branch to `harvest.md` and tell the Beekeeper by name what is left and the command to remove it. Delete nothing here; the next flight on the flower stops on these until the Beekeeper removes them.
 
 ## 3. Harvest
 

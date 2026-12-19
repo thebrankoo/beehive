@@ -133,6 +133,8 @@ swarm_guards: serial     # parallel (default) or serial
 
 `swarm_guards: serial` makes guards run one at a time across the swarm (workers and inspectors still run in parallel; a cell that is ready for its guard waits its turn, lowest comb order first, and workers do not run guards themselves). The default `parallel` lets guards of different cells run at once, which breaks when guards share a port, a cache, a database or a build folder; `/beehive:init` warns about this. A value other than `parallel` or `serial` stops the flight before any bee runs, and `harvest.md` records `swarm_guards`.
 
+Leftover worktrees: every flight in a git repo ends by checking `git worktree list` and the `hive-cell/<ID>/*` branches. A clean flight says nothing; leftovers are listed by name (in `harvest.md` and to the Beekeeper) with the command that removes them. A later flight on the same flower stops before any bee while one of its worktrees or cell branches exists, names what to remove and deletes nothing itself. Flight resume is not built.
+
 Models are aliases only: `haiku`, `sonnet`, `opus`, `fable`. Effort: `low`, `medium`, `high`, `xhigh`, `max`. The Queen checks the file before any bee runs and refuses unknown bee names, other models, bad effort values, a bad `max_attempts`, a bad `swarm`, a bad `swarm_guards` and an `on_attempt` greater than `max_attempts`. It warns if `CLAUDE_CODE_EFFORT_LEVEL` or `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is set (they beat the config) or if the session model differs from `queen.model`. The harvest report lists the model and effort each bee ran on. Per-call effort needs Claude Code 2.1.292 or later. See [ADR 0001](docs/adr/0001-hive-config-via-per-call-overrides.md).
 
 ## Guards
