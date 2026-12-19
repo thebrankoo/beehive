@@ -31,7 +31,7 @@
 | Hive rules | Project conventions every bee follows. Commands live in guards, not here | `.beehive/hive-rules.md` |
 | Comb branch | Git branch for a flight | `hive/<ID>` |
 | Honey | All capped cells after the harvest checks pass | the comb branch |
-| Honeypot | Pull request | opened only on the Beekeeper's yes |
+| Honeypot | Pull request. The body starts with the grade line, followed by the harvest report, and carries a `risk:low`, `risk:medium` or `risk:high` label. Without the GitHub CLI or a GitHub remote the label (and the PR without the CLI) is skipped and the Queen says so | pushed and opened only on the Beekeeper's yes |
 | Harvest | Final full guard + inspection, then the grade and the report | `harvest.md` |
 | Swarm | Parallel workers in separate worktrees (not built yet) | |
 | `/beehive:buzz` | Command that launches a flight | |

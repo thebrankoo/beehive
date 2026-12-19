@@ -24,7 +24,7 @@ A software factory for Claude Code. One flower (ticket) in, honey (a reviewed, t
      Grader bee (sonnet) once, after both passed  -> RISK: LOW | MEDIUM | HIGH (informs, never blocks)
      -> harvest.md
         |
-   Beekeeper decides on the honeypot (PR)
+   Beekeeper decides on the honeypot (PR): on yes, push + gh pr create + risk label
 ```
 
 Terms: see [docs/GLOSSARY.md](docs/GLOSSARY.md). Current state and next steps: [HANDOVER.md](HANDOVER.md).
@@ -151,6 +151,12 @@ The grade informs you and never blocks, stings or retries anything. It goes into
 ```
 
 `examples/tiny-calc` ships a grader brief with `calc.py: MEDIUM`.
+
+## Honeypot
+
+The Queen asks before anything leaves the machine. On a no, everything stays on the local comb branch. On a yes she pushes `hive/<ID>`, applies a `risk:low`, `risk:medium` or `risk:high` label (creating it with a fixed color if missing: green, yellow, red) and opens the PR with the GitHub CLI. The PR body starts with the grade line (`RISK: <level>`), followed by `harvest.md`.
+
+Without a GitHub remote nothing is pushed; without the GitHub CLI (or a login) the branch is pushed, the label and the PR are skipped, and the Queen says so. If only the label fails, the PR is still opened.
 
 ## Fly
 

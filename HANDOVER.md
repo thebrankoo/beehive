@@ -26,6 +26,7 @@ A universal (not iOS-specific) software factory that runs on a plain Claude subs
 - Init proposes guards (ticket #5): `/beehive:init` detects candidate guards in the main session (manifests, CI files, CLAUDE.md, README, CONTRIBUTING; never runs them), shows them and writes only the picked ones into `hive.yml`; none picked leaves `guards: []`. It drafts hive rules, and suggests an allow list (git read and commit commands plus one entry per picked guard, never push or PR creation) written only on the Beekeeper's yes. Rerun skips what exists; init never commits. Not yet flown: run `scripts/try-example.sh --bare` and `/beehive:init` in `/tmp/beehive-tiny-calc` (expect candidates from `README.md` and `.github/workflows/ci.yml`).
 - Briefs (ticket #7): optional `.beehive/briefs/<role>.md` for scout, worker and inspector (sections Skills to load, Read first, Rules, Focus, Ignore). The Queen passes the path when the file exists (inspector on cells and harvest) and lists briefs used in `harvest.md`. Init copies `BRIEF_INSPECTOR.md` and never overwrites. tiny-calc has an inspector brief pinning `calc-conventions` with a docstring rule. Not yet flown: expect `calc-conventions` under the inspector's `Skills used` and a sting on a function without a docstring.
 - Grader (ticket #8): `bee-grader` (sonnet/medium, read-only, Skill tool, no Agent; `bees.grader`). The Queen sends it once at harvest after the harvest guard and inspection passed (also after an extra fix cell), never after a dead cell. It returns `RISK: LOW | MEDIUM | HIGH` with 3 to 5 reasons; the grade goes in `harvest.md` and the final message (HIGH called out) and never blocks. The grader brief (`.beehive/briefs/grader.md`, template `BRIEF_GRADER.md`, created by init, never overwritten) adds a `Minimum levels` section with `<area>: <level>` floors. tiny-calc has a grader brief with `calc.py: MEDIUM`. The honeypot body and a `risk:` label are not built yet (they need the honeypot step). Verified: the grader bee alone, sent on a tiny-calc comb branch with a 5 line `calc.py` change, returned `RISK: MEDIUM` and said the `calc.py: MEDIUM` minimum raised it from LOW. Not yet flown: the Queen's harvest step in a full flight (expect the grade and minimum level line in `harvest.md`).
+- Honeypot step (ticket #9): section 4 of the Queen. After a finished flight and only on the Beekeeper's yes: push `hive/<ID>`, write `honeypot.md` (grade line, then `harvest.md`), create the `risk:` label with a fixed color if missing (low 0E8A16, medium FBCA04, high B60205) and run `gh pr create --label`. Without a GitHub remote nothing is pushed; without `gh` the label and PR are skipped; a failed label still gives a PR. Not yet flown: verify by hand on a real GitHub remote, plus the no-CLI fallback (`PATH` without `gh`).
 - `scripts/try-example.sh` + `examples/tiny-calc` for a quick test flight (Python stdlib only, flower CALC-1). Load the plugin with `--plugin-dir`.
 - `docs/GLOSSARY.md`.
 
@@ -35,7 +36,7 @@ A universal (not iOS-specific) software factory that runs on a plain Claude subs
 2. Scout writes `comb.md` and `cells/C<n>.md`. Each cell file is self contained because workers never see the flower.
 3. Per cell, max `max_attempts` (default 3) attempts: worker -> guard -> inspector. FAIL or STING overwrites `C<n>.sting.md` and a fresh worker retries. From `on_attempt` (default 3) the worker gets royal jelly (model and effort passed per invocation).
 4. CAP = commit `<ID> C<n>: <title>`. `max_attempts` failures = dead cell, `git stash`, flight ends.
-5. Harvest: full guard + inspector on the whole branch, one extra fix cell allowed, then the grader bee grades the honey, then `harvest.md` and a short report. Never pushes or opens a honeypot without the Beekeeper's yes.
+5. Harvest: full guard + inspector on the whole branch, one extra fix cell allowed, then the grader bee grades the honey, then `harvest.md` and a short report. Never pushes or opens a honeypot without the Beekeeper's yes (section 4: push, label, PR).
 
 ## Key decisions
 
@@ -77,7 +78,7 @@ Docs: https://code.claude.com/docs/en/sub-agents, https://code.claude.com/docs/e
 1. Run `scripts/try-example.sh` and fly CALC-1 with `--plugin-dir`. Read every file in the flight folder and note where bees drifted.
 2. Run a real flower on one of your own repos (small change).
 3. Flight resume: `/beehive:buzz` on a flower with an existing flight folder continues from the first uncapped cell instead of starting over.
-4. Honeypot step: optional `gh pr create` with `harvest.md` as body, only after the Beekeeper's yes.
+4. Verify the honeypot step by hand on a real GitHub remote and with no `gh` on the PATH.
 5. Swarm: parallel cells. Needs worktrees created from the comb branch HEAD (manual `git worktree add` by the Queen) plus a merge step, and the scout marking which cells are independent.
 6. Meadow runner: process several flowers in a row (headless `claude -p` loop), for unattended runs on a dedicated machine.
 7. Metrics in harvest: attempts per cell, stings by guard vs inspector, royal jelly rate. Use them to tune models and cell size.

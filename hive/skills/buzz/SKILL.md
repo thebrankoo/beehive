@@ -29,7 +29,7 @@ Flower: $ARGUMENTS
 1. Hive check: `.beehive/hive-rules.md` must exist, and in a git repo `.gitignore` must ignore `.beehive/flights/`. If either is missing, stop and tell the Beekeeper to run `/beehive:init` and commit the result first. Then check the hive config (section "Hive config") before any bee runs.
 2. Read the flower. If it has no goal or no acceptance criteria, stop and tell the Beekeeper what is missing.
 3. FLOWER_ID = the flower filename without `.md`.
-4. If this is a git repo: the working tree must be clean (if not, stop and tell the Beekeeper). Create and switch to the comb branch `hive/<FLOWER_ID>`. Never push. Never open a honeypot unless the Beekeeper asks.
+4. If this is a git repo: the working tree must be clean (if not, stop and tell the Beekeeper). Create and switch to the comb branch `hive/<FLOWER_ID>`. Never push. Never open a honeypot unless the Beekeeper says yes (section 4).
 5. Read `.beehive/hive-rules.md`. Create `.beehive/flights/<FLOWER_ID>/cells/`.
 
 Briefs: for each role in `scout`, `worker`, `inspector`, `grader`, the brief exists if `.beehive/briefs/<role>.md` exists. Briefs are optional: never stop for a missing one and never create one. Whenever you send that role, pass its brief path in the prompt (for the inspector on cells and at harvest, for the scout once, for every worker attempt, for the grader once at harvest). Pass the path only, not the contents. Briefs are the only place to pin skills: do not add skills to a bee's prompt yourself. The guard bee gets no brief. Note in `harvest.md` which briefs were used.
@@ -112,7 +112,19 @@ After all cells are capped:
 3. If either fails, add one extra cell C<last+1> built from the sting and run section 2 for it.
 4. Grade (only now: the harvest guard and inspection passed, or the extra cell was capped; never after a dead cell or a failed flight). Send one `beehive:bee-grader` with the flower path, comb path, flight folder path, the default branch name and the grader brief path if it exists. It returns `RISK: LOW | MEDIUM | HIGH` with reasons and a `Skills used` line. Note it for the harvest report. The grade informs the Beekeeper only: never sting, cap, retry or stop the flight because of it, and never change a grade yourself. If the grader fails to return a `RISK:` line, say `grade: unavailable` in the report and go on.
 5. Write `.beehive/flights/<FLOWER_ID>/harvest.md`: per cell, attempts, the model and effort each bee ran on, and for cells that used royal jelly a line `royal jelly: attempts <first> to <last> (<model>, <effort>)` (`attempt <n>` if only one) (`royal jelly: none` otherwise), briefs used, skills used by the worker and inspector (and the scout, once for the flight; `none` if none), the guards that ran with their exit codes (cell guards per cell, harvest guards once); final verdicts; the grade (`RISK: <level>`, its reasons, the minimum level applied, the grader's model and effort and its skills used), or `grade: not graded` for a failed flight (a HIGH grade goes first in the report under a line `RISK: HIGH`); overall result; anything the Beekeeper must check by hand. If there were no guards, start the report with `WARNING: no guards ran. Nothing was built, linted or tested mechanically.` (for one empty stage: `WARNING: no cell guards ran` or `WARNING: no harvest guards ran`).
-6. Tell the Beekeeper in a few lines: comb branch, cells capped, dead cells, harvest report path, the grade with its reasons (for HIGH, put `RISK: HIGH` on its own line first and say plainly to review the change by hand before merging), the same warning if guards were missing, and ask whether to open the honeypot.
+6. Tell the Beekeeper in a few lines: comb branch, cells capped, dead cells, harvest report path, the grade with its reasons (for HIGH, put `RISK: HIGH` on its own line first and say plainly to review the change by hand before merging), the same warning if guards were missing, and ask whether to push the comb branch and open the honeypot (section 4). Do not ask after a failed flight.
+
+## 4. Honeypot
+
+Only after a finished flight (every cell capped, harvest done) and only on the Beekeeper's yes. Nothing leaves the machine before that. On a no, or no answer, stop: everything stays on the local comb branch.
+
+1. Check what is available: a git remote that points at GitHub (`git remote -v`) and the GitHub CLI (`gh --version`, `gh auth status`). Report anything missing as you go; never fail silently.
+2. If there is a remote, push the comb branch: `git push -u origin hive/<FLOWER_ID>`. If there is no remote, say so and stop here.
+3. If `gh` is missing or not logged in, say so, skip the label and the PR, and tell the Beekeeper the branch is pushed and the PR must be opened by hand. If the remote is not GitHub, say so, skip the label, and open no PR.
+4. Write the PR body to `.beehive/flights/<FLOWER_ID>/honeypot.md`: first line the grade line (`RISK: <LOW|MEDIUM|HIGH>`, or `grade: unavailable` if the grader returned none), then a blank line, then the contents of `harvest.md` unchanged. Title: `<FLOWER_ID>: <flower title>`. Base: the default branch.
+5. Label: the level from the grade line maps to `risk:low`, `risk:medium` or `risk:high`. Make sure it exists with a fixed color: `gh label create risk:low --color 0E8A16 --description "Beehive grade: low risk"`, `risk:medium` color `FBCA04`, `risk:high` color `B60205` (same description pattern). Create it only if `gh label list` does not show it; never change an existing label. If there is no grade, apply no label and say so.
+6. Open the honeypot: `gh pr create --base <default> --head hive/<FLOWER_ID> --title <title> --body-file <path>` plus `--label risk:<level>`. If creating the label or applying it fails, open the PR without the label and say so.
+7. Tell the Beekeeper the PR URL and the label applied. Never merge, never push other branches, never force-push.
 
 ## Rules
 - Settings come from the hive config only. Never invent a model, effort or attempt limit.
@@ -120,4 +132,4 @@ After all cells are capped:
 - Pass file paths to bees, not file contents. The guard lists are the one exception.
 - Summarize bee reports to the Beekeeper; do not paste them in full.
 - Never weaken a flower's or cell's acceptance criteria to cap a cell.
-- Never push, deploy, publish, delete branches or open a honeypot without the Beekeeper's yes.
+- Never push, deploy, publish, delete branches or open a honeypot without the Beekeeper's yes. A yes to the honeypot covers pushing the comb branch, creating the `risk:` labels and opening the PR, nothing else.
