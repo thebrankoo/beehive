@@ -2,7 +2,9 @@
 """Stub `gh` for Beehive fixture flights. Serves canned issues from issues.json.
 
 Put this folder first on the PATH (scripts/try-example.sh prints the command).
-Only `gh issue view <number|url> [--repo o/r] [--json fields] [--comments]` is stubbed.
+Stubbed: `gh issue view <number|url> [--repo o/r] [--json fields] [--comments]` and
+`gh pr create ... --body-file <path>` (copies the body to $GH_STUB_PR_BODY, default
+/tmp/beehive-stub-pr-body.md, and prints a fake PR URL; nothing is created anywhere).
 Every other command goes to the real `gh` further down the PATH.
 """
 import json
@@ -24,7 +26,23 @@ def passthrough(argv):
     sys.exit(127)
 
 
+def pr_create(args):
+    body = None
+    for i, a in enumerate(args):
+        if a in ("--body-file", "-F") and i + 1 < len(args):
+            body = args[i + 1]
+    if body is None:
+        sys.stderr.write("stub gh: pr create needs --body-file\n")
+        return 1
+    out = os.environ.get("GH_STUB_PR_BODY", "/tmp/beehive-stub-pr-body.md")
+    shutil.copyfile(body, out)
+    print("https://github.com/beehive-fixtures/tiny-calc/pull/1")
+    return 0
+
+
 def main(argv):
+    if argv[:2] == ["pr", "create"]:
+        return pr_create(argv[2:])
     if argv[:2] != ["issue", "view"]:
         passthrough(argv)
     args = argv[2:]
