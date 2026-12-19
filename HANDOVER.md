@@ -45,6 +45,7 @@ A universal (not iOS-specific) software factory that runs on a plain Claude subs
 - Dead cell in a swarm (ticket #21, part of #16): new section "Dead cell in a swarm" in the Queen. A dead cell's changes are stashed from its worktree (`git -C <WORKTREE> stash push -u`), the worktree and branch removed (a conflict death keeps its cell branch). Nothing new starts; running cells finish and are cherry-picked; waiting cells (dependents of the dead cell, then all others) stay `[ ]` and `harvest.md` lists `not started: C<b> (depends on dead C<a>)` or `(flight stopped)`, plus `dead:` and `capped while the swarm drained:` lines. No harvest, no grader, flight marked failed. Checked: `claude plugin validate`. NOT flown: SWARM-4 with `--swarm 2`. No version bump.
 - `swarm_guards` (ticket #22, part of #16): `swarm_guards: parallel | serial` in `hive.yml` (default parallel; a bad value is refused by the hive check before any bee, even with SWARM 1). With serial the Queen sends at most one guard bee per round (lowest comb order first, others wait with their worktree), workers get no guards to run (the guard bee runs them), and `harvest.md` records `swarm_guards`. `/beehive:init` warns about shared ports and caches whenever `swarm_guards: serial` is not set. Checked: `claude plugin validate`. NOT flown: SWARM-1 with `--swarm 3` and `swarm_guards: serial`, the bad value. No version bump.
 - Leftover worktree guard (ticket #23, part of #16): step 4 of section 0 of the Queen (before the comb branch exists and before any bee) stops when a worktree under `.beehive/flights/<ID>/worktrees/` or a branch `hive-cell/<ID>/*` exists, names each and the removal command, and deletes nothing. New "End-of-flight check" before section 3: after every flight in a git repo (finished or failed) the Queen lists leftovers by name in `harvest.md` and the message; a clean flight is silent. Resume is out of scope. Checked: `claude plugin validate`. NOT flown: interrupt a SWARM-1 `--swarm 2` flight, then fly again. No version bump.
+- Swarm sweep (ticket #24, closes #16): glossary, README and this file describe the shipped swarm; ADR 0003 (`docs/adr/0003-swarm-worktrees-and-cherry-pick.md`) records manual worktrees, cherry-pick and no conflict resolution by bees. Checked: `claude plugin validate`. No version bump.
 - `scripts/try-example.sh` + `examples/tiny-calc` for a quick test flight (Python stdlib only, flower CALC-1). Load the plugin with `--plugin-dir`.
 - `docs/GLOSSARY.md`.
 
@@ -61,7 +62,7 @@ A universal (not iOS-specific) software factory that runs on a plain Claude subs
 - State lives in files, bees get paths not contents. Keeps the Queen's context small and makes flights inspectable after the fact.
 - Bees report in fixed short formats (10 to 25 lines) so the Queen can parse verdicts.
 - Guard before inspector: no point spending sonnet tokens reviewing code that does not build.
-- Cells run sequentially unless swarm is on. Swarm uses worktrees the Queen creates itself, not `isolation: worktree`, which branches from the default branch and not the comb branch HEAD.
+- Cells run sequentially unless swarm is on. Swarm uses worktrees the Queen creates itself, not `isolation: worktree`, which branches from the default branch and not the comb branch HEAD. Capped cells are cherry-picked onto the comb branch and bees never resolve conflicts (a conflict is aborted and the cell redone). See ADR 0003.
 - One scout does research and planning. Splitting out an architect bee was considered and declined for v1.
 - Bee terms used in file names, commits, verdicts and docs.
 - Distributed as a plugin, not copied into repos. One source, versioned updates, easy to disable. Cost: bees cannot be edited per repo; per-repo differences belong in hive rules.
@@ -98,7 +99,7 @@ Docs: https://code.claude.com/docs/en/sub-agents, https://code.claude.com/docs/e
 2. Verify the honeypot on a throwaway GitHub repo (see item 4) and fly the unflown fixture scenarios listed in the release bullet.
 3. Flight resume: `/beehive:buzz` on a flower with an existing flight folder continues from the first uncapped cell instead of starting over.
 4. Verify the honeypot step by hand on a real GitHub remote and with no `gh` on the PATH.
-5. Swarm: parallel cells. Needs worktrees created from the comb branch HEAD (manual `git worktree add` by the Queen) plus a merge step, and the scout marking which cells are independent.
+5. Fly the swarm scenarios on `examples/swarm-calc` (SWARM-1 to SWARM-4 with `--swarm 2` or more, `swarm_guards: serial`, an interrupted flight) and note where the Queen drifts. Swarm is built; none of it has been flown on a real repo.
 6. Meadow runner: process several flowers in a row (headless `claude -p` loop), for unattended runs on a dedicated machine.
 7. Metrics in harvest: attempts per cell, stings by guard vs inspector, royal jelly rate. Use them to tune models and cell size.
 8. Evals with `claude plugin eval` so prompt changes to the Queen and bees are measured, not guessed.

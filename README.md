@@ -43,7 +43,7 @@ Terms: see [docs/GLOSSARY.md](docs/GLOSSARY.md). Current state and next steps: [
 
 To try it without touching your own repo, use the example: `scripts/try-example.sh`, then `cd /tmp/beehive-tiny-calc && claude --plugin-dir <this repo>/hive --permission-mode acceptEdits` and `/beehive:buzz .beehive/meadow/CALC-1.md`. CALC-2 shows royal jelly after two failed attempts.
 
-For the parallel-cells work (swarm, #16) there is a second example: `scripts/try-example.sh --example swarm-calc` sets up `/tmp/beehive-swarm-calc` with four flowers (`SWARM-1` parallel and dependent cells, `SWARM-2` overlapping files, `SWARM-3` a forced cherry-pick conflict, `SWARM-4` a cell that always dies). With `--swarm 2` or more they fly in parallel (happy path); `examples/swarm-calc/README.md` says how to fly each scenario and what to expect.
+For the parallel-cells work (swarm, #16) there is a second example: `scripts/try-example.sh --example swarm-calc` sets up `/tmp/beehive-swarm-calc` with four flowers (`SWARM-1` parallel and dependent cells, `SWARM-2` overlapping files, `SWARM-3` a forced cherry-pick conflict, `SWARM-4` a cell that always dies). With `--swarm 2` or more they fly in parallel; `examples/swarm-calc/README.md` says how to fly each scenario and what to expect.
 
 To fly from a GitHub issue instead of a flower file: `/beehive:buzz https://github.com/<owner>/<repo>/issues/<n>`. The Queen reads the issue with your `gh`, writes a snapshot flower to `.beehive/flights/GH-<n>/flower.md` (gitignored, `Source:` line on top, no comments or attachments) and flies it. The issue needs acceptance criteria (a checklist or an "Acceptance criteria" section); without them the Queen stops and the Beekeeper adds them or hand-writes a flower. Try it offline with the stub: `PATH=<this repo>/examples/stub-gh:$PATH claude ...`, then `/beehive:buzz https://github.com/beehive-fixtures/tiny-calc/issues/1` (issue 2 has no criteria).
 
@@ -122,7 +122,7 @@ royal_jelly:             # or `royal_jelly: off`
 
 Defaults are as shown. From `on_attempt` on, the worker runs on royal jelly's model and effort; it is never downgraded below the worker's own model. With `royal_jelly: off`, every attempt uses the worker's configured model. `harvest.md` marks each cell that used royal jelly and on which attempt.
 
-Swarm (parallel cells), happy path:
+Swarm (parallel cells):
 
 ```yaml
 swarm: 3                 # 1 to 8 cells at once; absent or 1 means one at a time
