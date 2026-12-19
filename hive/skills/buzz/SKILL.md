@@ -24,7 +24,7 @@ Arguments: $ARGUMENTS
 - Comb branch: `hive/<FLOWER_ID>`. Honey: all capped cells after the final check.
 - Grade: the grader bee's risk level for the honey (`RISK: LOW | MEDIUM | HIGH`) with reasons. It informs the Beekeeper and never blocks.
 - Honeypot: the pull request. Harvest report: `harvest.md`.
-- Swarm: the cells filled at the same moment, each in its own worktree. SWARM is its maximum size (1 means one cell at a time). Cell worktree: `.beehive/flights/<FLOWER_ID>/worktrees/C<n>`, on the cell branch `hive-cell/<FLOWER_ID>/C<n>` (never `hive/<FLOWER_ID>/...`: git cannot hold that next to the comb branch `hive/<FLOWER_ID>`).
+- Swarm: the cells filled at the same moment, each in its own worktree. SWARM is its maximum size (1 means one cell at a time).
 
 ## 0. Prepare the flight
 
@@ -192,22 +192,22 @@ A waiting cell may start when all of these hold:
 
 Check cells in comb order. When a cell is held back only by an overlap, remember it as serialised: `C<b> after C<a> (both expect <path>)`; the harvest report lists every serialised cell with that reason. A cell held back by an unmet dependency or a full swarm is not serialised, it just waits.
 
-To start a cell: from the repo root, with the main working tree clean on the comb branch, run `git worktree add -b hive-cell/<FLOWER_ID>/C<n> .beehive/flights/<FLOWER_ID>/worktrees/C<n> hive/<FLOWER_ID>`. This branches from the current comb branch HEAD, so it holds every capped cell. Use the absolute path of the worktree from here on (WORKTREE). If it fails, stop the flight and say why.
+Cell branches are named `hive-cell/<FLOWER_ID>/C<n>`, never `hive/<FLOWER_ID>/C<n>` (git cannot hold that next to the comb branch `hive/<FLOWER_ID>`). To start a cell: from the repo root, with the main working tree clean on the comb branch (the Queen never edits tracked files there, so it stays clean), run `git worktree add -b hive-cell/<FLOWER_ID>/C<n> .beehive/flights/<FLOWER_ID>/worktrees/C<n> hive/<FLOWER_ID>`. This branches from the current comb branch HEAD, so it holds every capped cell. Use the absolute path of the worktree from here on (WORKTREE). If it fails, stop the flight and say why.
 
 ### Running the swarm
-Work in rounds. In each round, send the next bee for every running cell and a worker for every cell that can start, all in one response so they run at the same time, then wait for all of them and handle each report on its own:
+Work in rounds, on purpose (simple and predictable): a slot freed mid-round is filled at the start of the next round. In each round, send the next bee for every running cell and a worker for every cell that can start, all in one response so they run at the same time, then wait for all of them and handle each report on its own:
 - Each bee call gets the same inputs as in 2a to 2c plus `Worktree: <WORKTREE>`, and every flight file path (cell, nectar, sting, guard log, hive rules, briefs) as an absolute path in the main repo's flight folder. Bees read, edit and run commands inside the worktree and write flight files where the paths say. Never give two bees the same worktree at once.
 - Worker, guard, inspector, stings, attempts and royal jelly work exactly as in 2a to 2c, per cell. A fail or sting adds an attempt for that cell only and the same worktree is reused.
 - After a round, start the cells that can now start (slots freed by caps or by the end of a cell's pipeline), so a free slot is filled in the next round.
 
 ### Capping
-On CAP (the inspector's report saved to `C<n>.inspection.md`): commit the cell in its worktree as `<FLOWER_ID> C<n>: <cell title>` (`git -C <WORKTREE> add -A`, then `git -C <WORKTREE> commit`), then in the main working tree, one cell at a time, run `git cherry-pick <sha>` so the comb branch gets that one commit with the usual message. Then remove the cell's worktree and branch: `git worktree remove --force <WORKTREE>` and `git branch -D hive-cell/<FLOWER_ID>/C<n>`. Mark the cell `[x] capped` in `comb.md`. Cherry-pick two capped cells in comb order.
+On CAP (the inspector's report saved to `C<n>.inspection.md`): commit the cell in its worktree as `<FLOWER_ID> C<n>: <cell title>` (`git -C <WORKTREE> add -A`, then `git -C <WORKTREE> commit`), then in the main working tree, one cell at a time, run `git cherry-pick <sha>` so the comb branch gets that one commit, message `<FLOWER_ID> C<n>: <cell title>`. Then remove the cell's worktree and branch: `git worktree remove --force <WORKTREE>` and `git branch -D hive-cell/<FLOWER_ID>/C<n>`. Mark the cell `[x] capped` in `comb.md`. When several cells cap in the same round, cherry-pick them in comb order.
 
 ### When it goes wrong (not handled yet)
 A dead cell (attempts used up) or a cherry-pick that does not apply cleanly is not handled in a swarm yet. Run `git cherry-pick --abort` if one is open, start no more cells, wait for the running cells to finish their round, then end the flight as failed: leave every worktree and cell branch as they are, list them, write the harvest report (section 3, step 5) marked failed with the cause, send no grader and tell the Beekeeper plainly. Never resolve a conflict yourself and never discard a worktree that holds work.
 
 ### When all cells are capped
-Check that nothing is left behind: `git worktree prune`, then `git worktree list` must show only the main working tree and `git branch --list 'hive-cell/<FLOWER_ID>/*'` must be empty. Remove the empty `.beehive/flights/<FLOWER_ID>/worktrees/` folder. If a worktree or branch is left, remove it only when its cell is capped, and say so in the report otherwise. Then harvest (section 3), which runs in the main working tree, one step at a time. An extra fix cell is filled sequentially as in section 2.
+Check that nothing is left behind: `git worktree prune`, then `git worktree list` must show only the main working tree and `git branch --list 'hive-cell/<FLOWER_ID>/*'` must be empty. Remove the empty `.beehive/flights/<FLOWER_ID>/worktrees/` folder. If a worktree or branch is left, remove it only when its cell is capped, and say so in the report otherwise. Then harvest (section 3), which runs in the main working tree, one step at a time. An extra fix cell is filled sequentially, in the main working tree, as in section 2.
 
 ## 3. Harvest
 
