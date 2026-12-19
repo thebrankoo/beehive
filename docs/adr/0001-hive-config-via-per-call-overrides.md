@@ -8,3 +8,4 @@ The Beekeeper sets model and effort for each bee and for royal jelly in `.beehiv
 - Per-call `effort` needs Claude Code v2.1.292 or later.
 - `CLAUDE_CODE_EFFORT_LEVEL` and `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` beat these overrides, so the Queen warns when either is set.
 - The Queen's own model and effort cannot be set this way. A running session cannot change its own model. `queen:` in `hive.yml` is used only where Beehive launches Claude itself (the meadow runner), and an interactive `/beehive:buzz` warns when the session model differs from it.
+- Royal jelly settings in `hive.yml` are deferred. For now the Queen escalates a haiku worker to sonnet on the last attempt and never downgrades a configured model.

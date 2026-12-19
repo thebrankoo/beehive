@@ -4,13 +4,13 @@
 
 # Used only where Beehive launches Claude itself. An interactive flight warns if
 # the session model differs.
-queen: {}
+queen:
 #  model: opus
 #  effort: high
 
 # Per bee overrides, passed by the Queen on every call.
 # Bee names: scout, worker, guard, inspector.
-bees: {}
+bees:
 #  worker:
 #    model: sonnet
 #    effort: medium

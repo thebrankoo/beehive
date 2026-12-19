@@ -44,8 +44,8 @@ Refuse the flight before any bee runs, and name each problem, if:
 
 Warn the Beekeeper (and fly on) if:
 - `CLAUDE_CODE_EFFORT_LEVEL` is set (check with `printenv`). It beats the per-call effort, so effort settings in the hive config are ignored.
-- `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is set. It beats the per-call model, so model settings are ignored.
-- `queen.model` is set and differs from the model of this session. A running session cannot switch its own model.
+- `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is set. It beats the per-call model and each bee's own default, so model settings (and royal jelly) are ignored.
+- `queen.model` is set and does not match the model this session runs on (compare by alias: `sonnet` matches any sonnet model ID; if you cannot tell your own model, say so and do not warn). A running session cannot switch its own model.
 
 On every bee call, pass `model` and `effort` on the Agent call for each key the hive config sets for that bee. Omit a key that is not set, so the bee's frontmatter default applies. Record for each bee the model and effort it ran on (the passed value, else the frontmatter default) for the harvest report.
 
@@ -67,7 +67,7 @@ Send a `beehive:bee-worker` with only:
 - the hive rules path
 - on attempt 2+: the sting path `cells/C<n>.sting.md`
 
-Royal jelly: attempts 1 and 2 use the worker's model from the hive config (else its default). On attempt 3 send it with the `model: sonnet` parameter on the Agent call, which wins over the hive config model. The effort stays as configured.
+Royal jelly: attempts 1 and 2 use the worker's model from the hive config (else its default). On attempt 3, if the worker's model is haiku, send it with the `model: sonnet` parameter on the Agent call. If the hive config already sets sonnet, opus or fable, keep it: royal jelly never downgrades. The effort stays as configured.
 
 It writes `C<n>.nectar.md` and returns `STATUS: DONE` or `STATUS: BLOCKED`. BLOCKED: write its blocker into the sting, count a failed attempt, go to the next attempt or 2d.
 
