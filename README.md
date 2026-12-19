@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/logo.jpeg" alt="Beehive logo: a bee over a half-filled honeycomb cell" width="220">
+</p>
+
 # Beehive
 
 A software factory for Claude Code. One flower (ticket) in, honey (a reviewed, tested comb branch) out, ready for the honeypot (PR).

@@ -43,3 +43,6 @@ node_modules/
 
 # Beehive flight logs
 .beehive/flights/
+
+# Local design resources (logo drafts and sources)
+resources/
