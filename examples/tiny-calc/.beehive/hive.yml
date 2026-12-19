@@ -4,4 +4,13 @@ royal_jelly:
   model: sonnet
   effort: low
   on_attempt: 3
-guards: []
+# Two guards. The test guard also runs the royal jelly fixture (see CALC-2): it fails on
+# attempts 1 and 2 of flight CALC-2 and passes everywhere else.
+guards:
+  - name: build
+    run: python3 -m py_compile calc.py
+    when: both
+  - name: test
+    run: python3 -m unittest -v && python3 .beehive/fail-twice.py
+    when: both
+    timeout: 60

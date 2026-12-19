@@ -15,7 +15,7 @@ A software factory for Claude Code. One flower (ticket) in, honey (a reviewed, t
         |
    for each cell:
      Worker bee (haiku; royal jelly from `on_attempt`, default opus on the 3rd try) -> code + C<n>.nectar.md
-     Guard bee  (haiku)  build/lint/test          -> PASS | FAIL
+     Guard bee  (haiku)  your guards, exit codes  -> PASS | FAIL
      Inspector bee (sonnet) diff vs checks        -> CAP | STING
        FAIL or STING -> C<n>.sting.md -> fresh worker (max_attempts, default 3)
        CAP -> commit on hive/ABC-12, next cell
@@ -37,7 +37,7 @@ hive/                             the beehive plugin
   skills/init/                    /beehive:init (sets up a repo, holds FLOWER_TEMPLATE.md and HIVE_TEMPLATE.yml)
   agents/                         bee-scout, bee-worker, bee-guard, bee-inspector
 scripts/try-example.sh            set up examples/tiny-calc in /tmp for a test flight
-examples/tiny-calc/               tiny Python project with one flower (CALC-1)
+examples/tiny-calc/               tiny Python project with flowers CALC-1 and CALC-2 and two guards
 docs/GLOSSARY.md                  Beehive terminology
 HANDOVER.md                       status, decisions, open work
 ```
@@ -57,7 +57,8 @@ In the target repo, run `/beehive:init` once. It:
 - copies the flower template to `.beehive/meadow/FLOWER_TEMPLATE.md`
 - adds `.beehive/flights/` to `.gitignore`
 - creates `.beehive/hive.yml`, the hive config (skipped if it exists)
-- has a guard bee write `.beehive/hive-rules.md` (build, lint, test commands). Check it once.
+- writes `.beehive/hive-rules.md` (project conventions only, no commands). Check it once.
+- leaves `guards:` in the hive config empty. Add your build, lint and test commands there (see Guards).
 - suggests a `permissions.allow` list for `.claude/settings.json` and writes it only on your yes
 
 Commit the result. `/beehive:buzz` refuses to fly without the hive rules and the gitignore line.
@@ -93,6 +94,27 @@ royal_jelly:             # or `royal_jelly: off`
 Defaults are as shown. From `on_attempt` on, the worker runs on royal jelly's model and effort; it is never downgraded below the worker's own model. With `royal_jelly: off`, every attempt uses the worker's configured model. `harvest.md` marks each cell that used royal jelly and on which attempt.
 
 Models are aliases only: `haiku`, `sonnet`, `opus`, `fable`. Effort: `low`, `medium`, `high`, `xhigh`, `max`. The Queen checks the file before any bee runs and refuses unknown bee names, other models, bad effort values, a bad `max_attempts` and an `on_attempt` greater than `max_attempts`. It warns if `CLAUDE_CODE_EFFORT_LEVEL` or `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is set (they beat the config) or if the session model differs from `queen.model`. The harvest report lists the model and effort each bee ran on. Per-call effort needs Claude Code 2.1.292 or later. See [ADR 0001](docs/adr/0001-hive-config-via-per-call-overrides.md).
+
+## Guards
+
+Guards are the mechanical checks you define in `.beehive/hive.yml`. The verdict comes from exit codes, never from a bee's opinion.
+
+```yaml
+guards:
+  - name: build
+    run: npm run build
+    when: both          # cell, harvest or both (default both)
+  - name: unit tests
+    run: npm test
+    when: cell
+    timeout: 120        # seconds, 1 to 600 (default 300)
+```
+
+- `name` and `run` are required, names are unique. The Queen refuses to fly on a bad guard before any bee runs.
+- The worker runs every cell guard before it reports DONE. The guard bee then runs the guards for the stage (cell or harvest) in order, stops at the first failure and passes only if every guard exited 0. It edits nothing and has no Skill tool.
+- Full output goes to `cells/C<n>.guard.md` (harvest: `harvest.guard.md`) in the flight folder. A failing guard becomes the sting: guard name, exit code and at most 15 error lines.
+- No guards is valid, but then nothing is built, linted or tested mechanically. The Queen skips the guard bee, and `harvest.md` and the final message carry a warning.
+- Before 0.5.0 the guard bee detected build, lint and test commands into the hive rules. Move those commands into `guards:` and remove the command sections from `hive-rules.md`.
 
 ## Skills
 

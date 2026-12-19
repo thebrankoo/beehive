@@ -17,7 +17,8 @@ Flower: $ARGUMENTS
 - Sting: feedback that sends a cell back for rework (`C<n>.sting.md`).
 - Royal jelly: escalation to a stronger model and effort from a chosen attempt on (default attempt 3).
 - Capped cell: approved and committed. Dead cell: failed all attempts.
-- Hive rules: `.beehive/hive-rules.md` (build, lint, test commands, project rules).
+- Hive rules: `.beehive/hive-rules.md` (project conventions only, no commands).
+- Guard: one mechanical check from `guards` in the hive config. Its exit code decides. Guard log: the full output of a guard run (`cells/C<n>.guard.md`, `harvest.guard.md`).
 - Comb branch: `hive/<FLOWER_ID>`. Honey: all capped cells after the final check.
 - Honeypot: the pull request. Harvest report: `harvest.md`.
 
@@ -35,7 +36,7 @@ Bees are plugin agents: always send them by their full name (`beehive:bee-scout`
 
 `.beehive/hive.yml` holds the Beekeeper's model and effort settings. It is optional: a missing, empty or key-less file means every bee runs on its own defaults (the `model` and `effort` in its frontmatter, `${CLAUDE_SKILL_DIR}/../../agents/bee-<role>.md`).
 
-Read it during the hive check. Shape: `queen:` (`model`, `effort`), `bees:` (keys `scout`, `worker`, `guard`, `inspector`, each with optional `model` and `effort`), `max_attempts:` (whole number, default 3), `royal_jelly:` (the word `off`, or `model`, `effort`, `on_attempt`; defaults opus, medium, 3), `guards:` (a list, not used for model settings).
+Read it during the hive check. Shape: `queen:` (`model`, `effort`), `bees:` (keys `scout`, `worker`, `guard`, `inspector`, each with optional `model` and `effort`), `max_attempts:` (whole number, default 3), `royal_jelly:` (the word `off`, or `model`, `effort`, `on_attempt`; defaults opus, medium, 3), `guards:` (a list, see "Guards").
 
 Set MAX_ATTEMPTS to `max_attempts` (else 3). Set ROYAL_JELLY to `off` if `royal_jelly: off`, else to the model, effort and on_attempt it names, with defaults for missing keys. A `royal_jelly:` key with no value is the defaults.
 
@@ -46,6 +47,7 @@ Refuse the flight before any bee runs, and name each problem, if:
 - `max_attempts` is not a whole number of 1 or more
 - `royal_jelly` is anything but `off` or a map with only the keys `model`, `effort` and `on_attempt`, its `model` is not `haiku`, `sonnet`, `opus` or `fable`, or its `on_attempt` is not a whole number of 1 or more
 - royal jelly is not off and its `on_attempt` (the default 3 if unset) is greater than MAX_ATTEMPTS. Tell the Beekeeper to lower `on_attempt` or set `royal_jelly: off`.
+- `guards` is anything but a list (a missing key, `guards:` with no value and `[]` all mean no guards), or a guard is not a map with only the keys `name`, `run`, `when` and `timeout`, or has no `name` or no `run` (both must be non-empty text), or its `when` is not `cell`, `harvest` or `both`, or its `timeout` is not a whole number of seconds from 1 to 600, or two guards share a `name`. Say which guard (by position and name) is wrong.
 
 Warn the Beekeeper (and fly on) if:
 - `CLAUDE_CODE_EFFORT_LEVEL` is set (check with `printenv`). It beats the per-call effort, so effort settings in the hive config are ignored.
@@ -53,6 +55,14 @@ Warn the Beekeeper (and fly on) if:
 - `queen.model` is set and does not match the model this session runs on (compare by alias: `sonnet` matches any sonnet model ID; if you cannot tell your own model, say so and do not warn). A running session cannot switch its own model.
 
 On every bee call, pass `model` and `effort` on the Agent call for each key the hive config sets for that bee. Omit a key that is not set, so the bee's frontmatter default applies. Record for each bee the model and effort it ran on (the passed value, else the frontmatter default) for the harvest report.
+
+## Guards
+
+A guard is one mechanical check the Beekeeper wrote in `guards:`: `name`, `run` (a shell command, passes on exit code 0), `when` (`cell`, `harvest` or `both`, default `both`) and optional `timeout` in seconds (default 300, at most 600). Keep the list in file order.
+
+CELL_GUARDS = guards whose `when` is `cell` or `both`. HARVEST_GUARDS = guards whose `when` is `harvest` or `both`. Bees get these lists in the prompt (name, run, timeout), not as a path, because the Queen has already validated them.
+
+Zero guards is a valid hive, but nothing is then built, linted or tested mechanically. Whenever CELL_GUARDS is empty, skip the guard bee for cells. Whenever HARVEST_GUARDS is empty, skip the guard bee at harvest. Never invent a guard or run commands yourself. If there are no guards at all, warn the Beekeeper when the flight starts, and carry the warning into `harvest.md` and the final message (section 3). If only one of the two lists is empty, carry a warning for that stage.
 
 ## 1. Scout
 
@@ -70,6 +80,7 @@ For each cell C<n>, `attempt` starts at 1, maximum MAX_ATTEMPTS (the hive config
 Send a `beehive:bee-worker` with only:
 - the cell file path
 - the hive rules path
+- CELL_GUARDS (name, run, timeout; or `none`)
 - on attempt 2+: the sting path `cells/C<n>.sting.md`
 
 Royal jelly: attempts before `on_attempt` use the worker's model and effort from the hive config (else its defaults). From `on_attempt` on, send the worker with royal jelly's `model` and `effort` on the Agent call. Royal jelly never downgrades the model: if the worker's own model (configured, else default) ranks above royal jelly's (haiku < sonnet < opus < fable), keep the worker's model and still pass royal jelly's effort. If ROYAL_JELLY is `off`, every attempt uses the worker's configured model and effort. Record for each attempt whether it was royal jelly.
@@ -77,8 +88,8 @@ Royal jelly: attempts before `on_attempt` use the worker's model and effort from
 It writes `C<n>.nectar.md` and returns `STATUS: DONE` or `STATUS: BLOCKED`, plus a `Skills used` line. Note it for the harvest report. BLOCKED: write its blocker into the sting, count a failed attempt, go to the next attempt or 2d.
 
 ### 2b. Guard (mechanical gate)
-Send a `beehive:bee-guard` in verify mode with the cell path and hive rules path. It runs build, lint, tests and returns `VERDICT: PASS` or `VERDICT: FAIL`.
-FAIL: overwrite `C<n>.sting.md` with `## Attempt <attempt> - stung by guard` plus its errors, increment attempt, back to 2a. Skip the inspector on a failed guard.
+If CELL_GUARDS is empty, skip to 2c. Otherwise send a `beehive:bee-guard` with CELL_GUARDS in order and the log path `cells/C<n>.guard.md`. It runs the guards, stops at the first failure and returns `VERDICT: PASS` or `VERDICT: FAIL` from exit codes only. Keep the guard names and exit codes for the harvest report.
+FAIL: overwrite `C<n>.sting.md` with `## Attempt <attempt> - stung by guard`, the failing guard's name and exit code, its error lines (at most 15) and the guard log path, increment attempt, back to 2a. Skip the inspector on a failed guard. Do not overrule a verdict: a guard that fails stays failed until it exits 0.
 
 ### 2c. Inspector (judgement gate)
 Send a `beehive:bee-inspector` with the cell path and nectar path. It reviews the uncommitted diff against the cell's acceptance checks and returns `VERDICT: CAP` or `VERDICT: STING` with numbered required changes, plus a `Skills used` line. Note it for the harvest report.
@@ -91,16 +102,16 @@ If attempt would exceed MAX_ATTEMPTS: `git stash push -u -m "beehive <FLOWER_ID>
 ## 3. Harvest
 
 After all cells are capped:
-1. Send a `beehive:bee-guard` in verify mode with `scope: full`.
+1. If HARVEST_GUARDS is not empty, send a `beehive:bee-guard` with HARVEST_GUARDS in order and the log path `.beehive/flights/<FLOWER_ID>/harvest.guard.md`. If it is empty, skip it.
 2. Send a `beehive:bee-inspector` on the full comb branch diff against the flower's acceptance criteria (pass the flower path).
 3. If either fails, add one extra cell C<last+1> built from the sting and run section 2 for it.
-4. Write `.beehive/flights/<FLOWER_ID>/harvest.md`: per cell, attempts, the model and effort each bee ran on, and for cells that used royal jelly a line `royal jelly: attempts <first> to <last> (<model>, <effort>)` (`attempt <n>` if only one) (`royal jelly: none` otherwise), skills used by the worker and inspector (and the scout, once for the flight; `none` if none), final verdicts; overall result; anything the Beekeeper must check by hand.
-5. Tell the Beekeeper in a few lines: comb branch, cells capped, dead cells, harvest report path, and ask whether to open the honeypot.
+4. Write `.beehive/flights/<FLOWER_ID>/harvest.md`: per cell, attempts, the model and effort each bee ran on, and for cells that used royal jelly a line `royal jelly: attempts <first> to <last> (<model>, <effort>)` (`attempt <n>` if only one) (`royal jelly: none` otherwise), skills used by the worker and inspector (and the scout, once for the flight; `none` if none), the guards that ran with their exit codes (cell guards per cell, harvest guards once); final verdicts; overall result; anything the Beekeeper must check by hand. If there were no guards, start the report with `WARNING: no guards ran. Nothing was built, linted or tested mechanically.` (for one empty stage: `WARNING: no cell guards ran` or `WARNING: no harvest guards ran`).
+5. Tell the Beekeeper in a few lines: comb branch, cells capped, dead cells, harvest report path, the same warning if guards were missing, and ask whether to open the honeypot.
 
 ## Rules
 - Settings come from the hive config only. Never invent a model, effort or attempt limit.
 - Never edit source files yourself. Code changes go through a worker.
-- Pass file paths to bees, not file contents.
+- Pass file paths to bees, not file contents. The guard lists are the one exception.
 - Summarize bee reports to the Beekeeper; do not paste them in full.
 - Never weaken a flower's or cell's acceptance criteria to cap a cell.
 - Never push, deploy, publish, delete branches or open a honeypot without the Beekeeper's yes.

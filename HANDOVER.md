@@ -1,7 +1,7 @@
 # Beehive handover
 
 Date: 2026-12-19
-Status: v1 written and packaged as the `beehive` plugin (0.4.0). Not yet run end to end in a real Claude Code session. This is the initial setup; expect the prompts and flow to change a lot after the first flights.
+Status: v1 written and packaged as the `beehive` plugin (0.5.0). Not yet run end to end in a real Claude Code session. This is the initial setup; expect the prompts and flow to change a lot after the first flights.
 
 ## Goal
 
@@ -11,16 +11,17 @@ A universal (not iOS-specific) software factory that runs on a plain Claude subs
 
 - Plugin `beehive` in `hive/` (`.claude-plugin/plugin.json`), marketplace in `.claude-plugin/marketplace.json` at the repo root.
 - `/beehive:buzz` skill (`hive/skills/buzz/SKILL.md`): Queen instructions for the full flight: hive check, prepare, scout, cell loop, dead-cell handling, harvest, report.
-- `/beehive:init` skill (`hive/skills/init/SKILL.md`): one-time repo setup: flower template, gitignore, hive rules via a guard bee, suggested permission allow list (written only on the Beekeeper's yes).
+- `/beehive:init` skill (`hive/skills/init/SKILL.md`): one-time repo setup: flower template, gitignore, hive rules (conventions only, written by the Queen's init session), suggested permission allow list (written only on the Beekeeper's yes).
 - Four bees (`hive/agents/`), sent as `beehive:bee-<role>`:
   - `bee-scout` opus/high, read + write in flight folder only, writes comb and cells.
   - `bee-worker` haiku/medium, edits code, never commits, writes nectar.
-  - `bee-guard` haiku/low, runs build/lint/test, writes hive rules on first flight, never edits code.
+  - `bee-guard` haiku/low, runs the guards and reports exit codes, writes only the guard log, never edits code.
   - `bee-inspector` sonnet/high, read-only, CAP or STING.
 - All bees have `Agent` in `disallowedTools`, so no nested bees.
 - Hive config `.beehive/hive.yml` (ticket #2, ADR 0001): `/beehive:init` copies `HIVE_TEMPLATE.yml`; the Queen validates it in the hive check and passes `model` and `effort` on every bee call; the harvest report records them. Bee frontmatter holds the defaults. Not yet flown: verify with worker set to sonnet on tiny-calc.
 - Royal jelly and attempts (ticket #3): `max_attempts` (default 3) and `royal_jelly` (`off`, or model, effort, `on_attempt`; default opus, medium, 3) in `hive.yml`. The hive check refuses `on_attempt` > `max_attempts`; `harvest.md` marks royal jelly cells and the attempt. Verified on tiny-calc: CALC-2 (fixture check fails attempts 1 and 2) showed `royal jelly: attempt 3 (sonnet, low)` in `harvest.md`. Not yet flown: `royal_jelly: off`.
 - Skills (ticket #6): scout, worker and inspector have the `Skill` tool (guard does not) and each prompt says bee rules beat skill instructions. Reports and nectar carry a `Skills used` line; the Queen lists it per cell in `harvest.md`. tiny-calc has a `calc-conventions` project skill as fixture. Verified on tiny-calc: scout, worker and inspector reported `calc-conventions`, and `harvest.md` lists it per cell.
+- Guards (ticket #4): `guards` in `hive.yml` (`name`, `run`, `when` cell/harvest/both, `timeout`). The hive check refuses bad guards. The worker runs the cell guards before DONE; the guard bee (verify only, no rules mode, no Skill tool) runs them in order, stops at the first failure and takes PASS/FAIL from exit codes, writing `C<n>.guard.md` / `harvest.guard.md`. With no guards the Queen skips the guard bee and `harvest.md` plus the final message warn. Hive rules hold conventions only; `/beehive:init` writes them itself. tiny-calc has two guards (`build`, `test`; `test` includes the royal jelly fixture). Not yet flown: a failing guard (CALC-2) should give `C1.guard.md`, a guard sting and a higher attempt count, and `scripts/try-example.sh --no-guards` with CALC-1 should end with the warning in `harvest.md`. Headless attempts stopped at the hive check (it did accept the guards and print the no-guards warning); fly both interactively.
 - `scripts/try-example.sh` + `examples/tiny-calc` for a quick test flight (Python stdlib only, flower CALC-1). Load the plugin with `--plugin-dir`.
 - `docs/GLOSSARY.md`.
 
@@ -59,7 +60,8 @@ Docs: https://code.claude.com/docs/en/sub-agents, https://code.claude.com/docs/e
 ## Not verified yet
 
 - Full flight on tiny-calc. First thing to do.
-- `/beehive:init` on a repo without hive rules (tiny-calc ships its own).
+- `/beehive:init` on a repo without hive rules (tiny-calc ships its own), including the init-written hive rules.
+- A guard that times out (exit `timeout`).
 - Install from the marketplace after the first push to GitHub.
 - Whether the Queen reliably passes royal jelly's per-invocation `model` and `effort` on the right attempt.
 - Whether bees stay within the report line limits.
@@ -70,14 +72,13 @@ Docs: https://code.claude.com/docs/en/sub-agents, https://code.claude.com/docs/e
 
 1. Run `scripts/try-example.sh` and fly CALC-1 with `--plugin-dir`. Read every file in the flight folder and note where bees drifted.
 2. Run a real flower on one of your own repos (small change).
-3. Add a plugin hook or script so guard verdicts come from exit codes, not the model reading output.
-4. Flight resume: `/beehive:buzz` on a flower with an existing flight folder continues from the first uncapped cell instead of starting over.
-5. Honeypot step: optional `gh pr create` with `harvest.md` as body, only after the Beekeeper's yes.
-6. Swarm: parallel cells. Needs worktrees created from the comb branch HEAD (manual `git worktree add` by the Queen) plus a merge step, and the scout marking which cells are independent.
-7. Meadow runner: process several flowers in a row (headless `claude -p` loop), for unattended runs on a dedicated machine.
-8. Metrics in harvest: attempts per cell, stings by guard vs inspector, royal jelly rate. Use them to tune models and cell size.
-9. Evals with `claude plugin eval` so prompt changes to the Queen and bees are measured, not guessed.
-10. Add a LICENSE (needed for the public plugin directory) and an icon.
+3. Flight resume: `/beehive:buzz` on a flower with an existing flight folder continues from the first uncapped cell instead of starting over.
+4. Honeypot step: optional `gh pr create` with `harvest.md` as body, only after the Beekeeper's yes.
+5. Swarm: parallel cells. Needs worktrees created from the comb branch HEAD (manual `git worktree add` by the Queen) plus a merge step, and the scout marking which cells are independent.
+6. Meadow runner: process several flowers in a row (headless `claude -p` loop), for unattended runs on a dedicated machine.
+7. Metrics in harvest: attempts per cell, stings by guard vs inspector, royal jelly rate. Use them to tune models and cell size.
+8. Evals with `claude plugin eval` so prompt changes to the Queen and bees are measured, not guessed.
+9. Add a LICENSE (needed for the public plugin directory) and an icon.
 
 ## Working on this repo
 

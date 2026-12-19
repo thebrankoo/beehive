@@ -27,5 +27,24 @@ bees:
 #   effort: medium
 #   on_attempt: 3
 
-# Mechanical checks. None until you add them.
+# Guards: mechanical checks. The verdict comes from the exit code (0 passes).
+# None until you add them; with none, flights run but nothing is built or tested
+# mechanically, and the harvest report says so.
+#   name:    required, unique
+#   run:     required, a shell command run from the repo root
+#   when:    cell, harvest or both (default both)
+#   timeout: seconds, 1 to 600 (default 300)
+# Workers run the cell guards themselves before reporting done.
 guards: []
+# guards:
+#   - name: build
+#     run: npm run build
+#     when: both
+#   - name: unit tests
+#     run: npm test
+#     when: cell
+#     timeout: 120
+#   - name: full tests
+#     run: npm run test:all
+#     when: harvest
+#     timeout: 600

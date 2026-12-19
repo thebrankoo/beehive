@@ -9,13 +9,14 @@
 | Scout bee | Researches the codebase and maps the comb | `bee-scout.md` |
 | Worker bee | Fills one cell with code and tests | `bee-worker.md` |
 | Guard bee | Mechanical gate: runs the guards; the verdict comes from their exit codes, never the bee's opinion | `bee-guard.md` |
-| Guard | One mechanical check: a named command that passes on exit code 0. Runs per cell, at harvest, or both. A hive has none until the Beekeeper adds them | `guards` in `.beehive/hive.yml` |
+| Guard | One mechanical check: a named command (`name`, `run`, `when`, optional `timeout`) that passes on exit code 0. Runs per cell, at harvest, or both. A hive has none until the Beekeeper adds them; with none, nothing is checked mechanically and the harvest report warns | `guards` in `.beehive/hive.yml` |
+| Guard log | Full output of one guard run, per cell and for the harvest. The sting carries only the failing guard's exit code and at most 15 error lines | `cells/C<n>.guard.md`, `harvest.guard.md` |
 | Inspector bee | Judgement gate: reviews the diff against acceptance checks and its brief | `bee-inspector.md` |
 | Grader bee | Grades the honey for risk at harvest. Informs, never blocks or stings | `bee-grader.md` |
 | Grade | Risk of the honey: low, medium or high, with reasons. Shown in the harvest report, the honeypot body and a `risk:<level>` label | |
 | Skills used | Line in every scout, worker and inspector report (and in the nectar) naming the installed skills (project, user, plugin) the bee called, or `none`. The guard bee has no Skill tool. Bee rules override skill instructions. Listed per cell in the harvest report | `Skills used` in reports, nectar and `harvest.md` |
 | Brief | Optional project context for one bee: skills to load, files to read first, rules, focus, ignore | `.beehive/briefs/<role>.md` |
-| Hive config | The Beekeeper's settings: model and effort for the Queen and each bee, passed by the Queen as per-call overrides plus `max_attempts` and `royal_jelly` (guards are planned, not acted on yet). Missing keys fall back to each bee's defaults | `.beehive/hive.yml` |
+| Hive config | The Beekeeper's settings: model and effort for the Queen and each bee, passed by the Queen as per-call overrides, plus `max_attempts`, `royal_jelly` and `guards`. Missing keys fall back to each bee's defaults | `.beehive/hive.yml` |
 | Flower | A ticket | `.beehive/meadow/<ID>.md` |
 | Meadow | Folder of flowers (backlog) | `.beehive/meadow/` |
 | Flight | One run of `/beehive:buzz` on one flower | `.beehive/flights/<ID>/` |
