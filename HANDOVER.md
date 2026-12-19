@@ -1,7 +1,7 @@
 # Beehive handover
 
 Date: 2026-12-19
-Status: v1 written and packaged as the `beehive` plugin (0.5.0). Not yet run end to end in a real Claude Code session. This is the initial setup; expect the prompts and flow to change a lot after the first flights.
+Status: v1 written and packaged as the `beehive` plugin (0.6.0, ticket #10). Not yet run end to end in a real Claude Code session. This is the initial setup; expect the prompts and flow to change a lot after the first flights.
 
 ## Goal
 
@@ -27,6 +27,15 @@ A universal (not iOS-specific) software factory that runs on a plain Claude subs
 - Briefs (ticket #7): optional `.beehive/briefs/<role>.md` for scout, worker and inspector (sections Skills to load, Read first, Rules, Focus, Ignore). The Queen passes the path when the file exists (inspector on cells and harvest) and lists briefs used in `harvest.md`. Init copies `BRIEF_INSPECTOR.md` and never overwrites. tiny-calc has an inspector brief pinning `calc-conventions` with a docstring rule. Not yet flown: expect `calc-conventions` under the inspector's `Skills used` and a sting on a function without a docstring.
 - Grader (ticket #8): `bee-grader` (sonnet/medium, read-only, Skill tool, no Agent; `bees.grader`). The Queen sends it once at harvest after the harvest guard and inspection passed (also after an extra fix cell), never after a dead cell. It returns `RISK: LOW | MEDIUM | HIGH` with 3 to 5 reasons; the grade goes in `harvest.md` and the final message (HIGH called out) and never blocks. The grader brief (`.beehive/briefs/grader.md`, template `BRIEF_GRADER.md`, created by init, never overwritten) adds a `Minimum levels` section with `<area>: <level>` floors. tiny-calc has a grader brief with `calc.py: MEDIUM`. The honeypot body and a `risk:` label are not built yet (they need the honeypot step). Verified: the grader bee alone, sent on a tiny-calc comb branch with a 5 line `calc.py` change, returned `RISK: MEDIUM` and said the `calc.py: MEDIUM` minimum raised it from LOW. Not yet flown: the Queen's harvest step in a full flight (expect the grade and minimum level line in `harvest.md`).
 - Honeypot step (ticket #9): section 4 of the Queen. After a finished flight and only on the Beekeeper's yes: push `hive/<ID>`, write `honeypot.md` (grade line, then `harvest.md`), create the `risk:` label with a fixed color if missing (low 0E8A16, medium FBCA04, high B60205) and run `gh pr create --label`. Without a GitHub remote nothing is pushed; without `gh` the label and PR are skipped; a failed label still gives a PR. Not yet flown: verify by hand on a real GitHub remote, plus the no-CLI fallback (`PATH` without `gh`).
+- Release 0.6.0 (ticket #10): version bumped from 0.5.0 on the Beekeeper's say (the ticket text said 0.2.0, which would have been a downgrade). `claude plugin validate hive` and `claude plugin validate .` both pass. The Beehive Flow page (https://claude.ai/artifact/Qe2YKVZ8qwcii9rG7Nm2Wt) was checked against the Queen, `HIVE_TEMPLATE.yml` and README (models, effort values, defaults, guard fields, grader, honeypot label colors) and matches. The fixture scenarios are NOT yet flown; they need interactive flights in `/tmp/beehive-tiny-calc` (`scripts/try-example.sh`, then `claude --plugin-dir <repo>/hive`):
+  - CALC-1 clean flight: expect `harvest.md` with models and efforts, guards, skills used, briefs used and the grade (`calc.py: MEDIUM` floor).
+  - CALC-2: guard fails attempts 1 and 2, expect `C1.guard.md`, guard stings and `royal jelly: attempt 3 (sonnet, low)`.
+  - `royal_jelly: off`: every attempt stays on the worker's model.
+  - Worker set to sonnet in `hive.yml`: expect it in the harvest report.
+  - `scripts/try-example.sh --no-guards` with CALC-1: expect the no-guards warning in `harvest.md` and the final message.
+  - Inspector brief: expect `calc-conventions` under the inspector's `Skills used` and a sting on a function without a docstring.
+  - `--bare` plus `/beehive:init`: expect guard candidates from `README.md` and `.github/workflows/ci.yml`.
+  - Honeypot on a real GitHub remote, and with no `gh` on the PATH.
 - `scripts/try-example.sh` + `examples/tiny-calc` for a quick test flight (Python stdlib only, flower CALC-1). Load the plugin with `--plugin-dir`.
 - `docs/GLOSSARY.md`.
 
@@ -87,4 +96,4 @@ Docs: https://code.claude.com/docs/en/sub-agents, https://code.claude.com/docs/e
 
 ## Working on this repo
 
-Edit files under `hive/`. Test with `claude --plugin-dir <this repo>/hive` in a scratch repo (`scripts/try-example.sh`); changes apply on the next launch. Validate with `claude plugin validate hive` and `claude plugin validate .`. Bump the version in `plugin.json` when releasing.
+Edit files under `hive/`. Test with `claude --plugin-dir <this repo>/hive` in a scratch repo (`scripts/try-example.sh`); changes apply on the next launch. Validate with `claude plugin validate hive` and `claude plugin validate .`. Bump the version in `plugin.json` only when the Beekeeper says so.
