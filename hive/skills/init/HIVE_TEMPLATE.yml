@@ -15,5 +15,17 @@ bees:
 #    model: sonnet
 #    effort: medium
 
+# Attempts per cell before it is dead. Default 3.
+# max_attempts: 3
+
+# Escalation for a worker that keeps getting stung. From on_attempt on, the worker
+# runs on this model and effort. Never downgrades a worker already on a higher model.
+# Use `royal_jelly: off` to keep every attempt on the worker's own model.
+# on_attempt must not be greater than max_attempts. Defaults shown.
+# royal_jelly:
+#   model: opus
+#   effort: medium
+#   on_attempt: 3
+
 # Mechanical checks. None until you add them.
 guards: []

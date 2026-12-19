@@ -1,7 +1,7 @@
 # Beehive handover
 
 Date: 2026-12-19
-Status: v1 written and packaged as the `beehive` plugin (0.3.0). Not yet run end to end in a real Claude Code session. This is the initial setup; expect the prompts and flow to change a lot after the first flights.
+Status: v1 written and packaged as the `beehive` plugin (0.4.0). Not yet run end to end in a real Claude Code session. This is the initial setup; expect the prompts and flow to change a lot after the first flights.
 
 ## Goal
 
@@ -19,6 +19,7 @@ A universal (not iOS-specific) software factory that runs on a plain Claude subs
   - `bee-inspector` sonnet/high, read-only, CAP or STING.
 - All bees have `Agent` in `disallowedTools`, so no nested bees.
 - Hive config `.beehive/hive.yml` (ticket #2, ADR 0001): `/beehive:init` copies `HIVE_TEMPLATE.yml`; the Queen validates it in the hive check and passes `model` and `effort` on every bee call; the harvest report records them. Bee frontmatter holds the defaults. Not yet flown: verify with worker set to sonnet on tiny-calc.
+- Royal jelly and attempts (ticket #3): `max_attempts` (default 3) and `royal_jelly` (`off`, or model, effort, `on_attempt`; default opus, medium, 3) in `hive.yml`. The hive check refuses `on_attempt` > `max_attempts`; `harvest.md` marks royal jelly cells and the attempt. Verified on tiny-calc: CALC-2 (fixture check fails attempts 1 and 2) showed `royal jelly: attempt 3 (sonnet, low)` in `harvest.md`. Not yet flown: `royal_jelly: off`.
 - Skills (ticket #6): scout, worker and inspector have the `Skill` tool (guard does not) and each prompt says bee rules beat skill instructions. Reports and nectar carry a `Skills used` line; the Queen lists it per cell in `harvest.md`. tiny-calc has a `calc-conventions` project skill as fixture. Verified on tiny-calc: scout, worker and inspector reported `calc-conventions`, and `harvest.md` lists it per cell.
 - `scripts/try-example.sh` + `examples/tiny-calc` for a quick test flight (Python stdlib only, flower CALC-1). Load the plugin with `--plugin-dir`.
 - `docs/GLOSSARY.md`.
@@ -27,8 +28,8 @@ A universal (not iOS-specific) software factory that runs on a plain Claude subs
 
 1. Queen checks that `/beehive:init` ran (hive rules exist, flights are gitignored), checks the flower, creates `.beehive/flights/<ID>/`, branches `hive/<ID>` from a clean tree.
 2. Scout writes `comb.md` and `cells/C<n>.md`. Each cell file is self contained because workers never see the flower.
-3. Per cell, max 3 attempts: worker -> guard -> inspector. FAIL or STING overwrites `C<n>.sting.md` and a fresh worker retries. Attempt 3 gets royal jelly (`model: sonnet` passed per invocation).
-4. CAP = commit `<ID> C<n>: <title>`. 3 failures = dead cell, `git stash`, flight ends.
+3. Per cell, max `max_attempts` (default 3) attempts: worker -> guard -> inspector. FAIL or STING overwrites `C<n>.sting.md` and a fresh worker retries. From `on_attempt` (default 3) the worker gets royal jelly (model and effort passed per invocation).
+4. CAP = commit `<ID> C<n>: <title>`. `max_attempts` failures = dead cell, `git stash`, flight ends.
 5. Harvest: full guard + inspector on the whole branch, one extra fix cell allowed, then `harvest.md` and a short report. Never pushes or opens a honeypot without the Beekeeper's yes.
 
 ## Key decisions
@@ -60,7 +61,7 @@ Docs: https://code.claude.com/docs/en/sub-agents, https://code.claude.com/docs/e
 - Full flight on tiny-calc. First thing to do.
 - `/beehive:init` on a repo without hive rules (tiny-calc ships its own).
 - Install from the marketplace after the first push to GitHub.
-- Whether the Queen reliably passes the per-invocation `model: sonnet` for royal jelly.
+- Whether the Queen reliably passes royal jelly's per-invocation `model` and `effort` on the right attempt.
 - Whether bees stay within the report line limits.
 - Haiku's success rate as worker on a real codebase (iOS/TCA in particular).
 - Usage cost of one flight on the subscription.

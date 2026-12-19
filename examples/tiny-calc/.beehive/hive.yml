@@ -1,0 +1,7 @@
+# Hive config for the tiny-calc example. See hive/skills/init/HIVE_TEMPLATE.yml.
+max_attempts: 3
+royal_jelly:
+  model: sonnet
+  effort: low
+  on_attempt: 3
+guards: []

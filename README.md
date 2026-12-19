@@ -14,10 +14,10 @@ A software factory for Claude Code. One flower (ticket) in, honey (a reviewed, t
    Scout bee (opus)        -> comb.md + cells/C1..Cn.md
         |
    for each cell:
-     Worker bee (haiku, sonnet with royal jelly on 3rd try) -> code + C<n>.nectar.md
+     Worker bee (haiku; royal jelly from `on_attempt`, default opus on the 3rd try) -> code + C<n>.nectar.md
      Guard bee  (haiku)  build/lint/test          -> PASS | FAIL
      Inspector bee (sonnet) diff vs checks        -> CAP | STING
-       FAIL or STING -> C<n>.sting.md -> fresh worker (max 3 attempts)
+       FAIL or STING -> C<n>.sting.md -> fresh worker (max_attempts, default 3)
        CAP -> commit on hive/ABC-12, next cell
         |
    Harvest: full guard + full inspection -> harvest.md
@@ -80,7 +80,19 @@ bees:
     effort: medium
 ```
 
-Models are aliases only: `haiku`, `sonnet`, `opus`, `fable`. Effort: `low`, `medium`, `high`, `xhigh`, `max`. The Queen checks the file before any bee runs and refuses unknown bee names, other models and bad effort values. It warns if `CLAUDE_CODE_EFFORT_LEVEL` or `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is set (they beat the config) or if the session model differs from `queen.model`. The harvest report lists the model and effort each bee ran on. Per-call effort needs Claude Code 2.1.292 or later. See [ADR 0001](docs/adr/0001-hive-config-via-per-call-overrides.md).
+Attempts and royal jelly are in the same file:
+
+```yaml
+max_attempts: 3          # a cell is dead after this many failed tries
+royal_jelly:             # or `royal_jelly: off`
+  model: opus
+  effort: medium
+  on_attempt: 3          # must not be greater than max_attempts
+```
+
+Defaults are as shown. From `on_attempt` on, the worker runs on royal jelly's model and effort; it is never downgraded below the worker's own model. With `royal_jelly: off`, every attempt uses the worker's configured model. `harvest.md` marks each cell that used royal jelly and on which attempt.
+
+Models are aliases only: `haiku`, `sonnet`, `opus`, `fable`. Effort: `low`, `medium`, `high`, `xhigh`, `max`. The Queen checks the file before any bee runs and refuses unknown bee names, other models, bad effort values, a bad `max_attempts` and an `on_attempt` greater than `max_attempts`. It warns if `CLAUDE_CODE_EFFORT_LEVEL` or `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is set (they beat the config) or if the session model differs from `queen.model`. The harvest report lists the model and effort each bee ran on. Per-call effort needs Claude Code 2.1.292 or later. See [ADR 0001](docs/adr/0001-hive-config-via-per-call-overrides.md).
 
 ## Skills
 

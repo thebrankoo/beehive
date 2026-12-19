@@ -15,7 +15,7 @@ Flower: $ARGUMENTS
 - Comb: the plan (`comb.md`). Cell: one task (`cells/C<n>.md`).
 - Nectar: a worker's raw output for a cell (`C<n>.nectar.md`). Not trusted until guarded and inspected.
 - Sting: feedback that sends a cell back for rework (`C<n>.sting.md`).
-- Royal jelly: escalation to a stronger model on the last attempt.
+- Royal jelly: escalation to a stronger model and effort from a chosen attempt on (default attempt 3).
 - Capped cell: approved and committed. Dead cell: failed all attempts.
 - Hive rules: `.beehive/hive-rules.md` (build, lint, test commands, project rules).
 - Comb branch: `hive/<FLOWER_ID>`. Honey: all capped cells after the final check.
@@ -35,12 +35,17 @@ Bees are plugin agents: always send them by their full name (`beehive:bee-scout`
 
 `.beehive/hive.yml` holds the Beekeeper's model and effort settings. It is optional: a missing, empty or key-less file means every bee runs on its own defaults (the `model` and `effort` in its frontmatter, `${CLAUDE_SKILL_DIR}/../../agents/bee-<role>.md`).
 
-Read it during the hive check. Shape: `queen:` (`model`, `effort`), `bees:` (keys `scout`, `worker`, `guard`, `inspector`, each with optional `model` and `effort`), `guards:` (a list, not used for model settings).
+Read it during the hive check. Shape: `queen:` (`model`, `effort`), `bees:` (keys `scout`, `worker`, `guard`, `inspector`, each with optional `model` and `effort`), `max_attempts:` (whole number, default 3), `royal_jelly:` (the word `off`, or `model`, `effort`, `on_attempt`; defaults opus, medium, 3), `guards:` (a list, not used for model settings).
+
+Set MAX_ATTEMPTS to `max_attempts` (else 3). Set ROYAL_JELLY to `off` if `royal_jelly: off`, else to the model, effort and on_attempt it names, with defaults for missing keys. A `royal_jelly:` key with no value is the defaults.
 
 Refuse the flight before any bee runs, and name each problem, if:
 - `bees` has a key that is not `scout`, `worker`, `guard` or `inspector`
 - a `model` (in `queen` or a bee) is not exactly `haiku`, `sonnet`, `opus` or `fable`. Full model IDs are not allowed here.
-- an `effort` (in `queen` or a bee) is not `low`, `medium`, `high`, `xhigh` or `max`
+- an `effort` (in `queen`, a bee or `royal_jelly`) is not `low`, `medium`, `high`, `xhigh` or `max`
+- `max_attempts` is not a whole number of 1 or more
+- `royal_jelly` is anything but `off` or a map with only the keys `model`, `effort` and `on_attempt`, its `model` is not `haiku`, `sonnet`, `opus` or `fable`, or its `on_attempt` is not a whole number of 1 or more
+- royal jelly is not off and its `on_attempt` (the default 3 if unset) is greater than MAX_ATTEMPTS. Tell the Beekeeper to lower `on_attempt` or set `royal_jelly: off`.
 
 Warn the Beekeeper (and fly on) if:
 - `CLAUDE_CODE_EFFORT_LEVEL` is set (check with `printenv`). It beats the per-call effort, so effort settings in the hive config are ignored.
@@ -59,7 +64,7 @@ It returns `COMB: OK`, `COMB: NEEDS_INPUT` or `COMB: TOO_BIG`. On anything but O
 
 ## 2. Fill each cell (in comb order, one at a time)
 
-For each cell C<n>, `attempt` starts at 1, maximum 3.
+For each cell C<n>, `attempt` starts at 1, maximum MAX_ATTEMPTS (the hive config's `max_attempts`, default 3).
 
 ### 2a. Worker
 Send a `beehive:bee-worker` with only:
@@ -67,7 +72,7 @@ Send a `beehive:bee-worker` with only:
 - the hive rules path
 - on attempt 2+: the sting path `cells/C<n>.sting.md`
 
-Royal jelly: attempts 1 and 2 use the worker's model from the hive config (else its default). On attempt 3, if the worker's model is haiku, send it with the `model: sonnet` parameter on the Agent call. If the hive config already sets sonnet, opus or fable, keep it: royal jelly never downgrades. The effort stays as configured.
+Royal jelly: attempts before `on_attempt` use the worker's model and effort from the hive config (else its defaults). From `on_attempt` on, send the worker with royal jelly's `model` and `effort` on the Agent call. Royal jelly never downgrades the model: if the worker's own model (configured, else default) ranks above royal jelly's (haiku < sonnet < opus < fable), keep the worker's model and still pass royal jelly's effort. If ROYAL_JELLY is `off`, every attempt uses the worker's configured model and effort. Record for each attempt whether it was royal jelly.
 
 It writes `C<n>.nectar.md` and returns `STATUS: DONE` or `STATUS: BLOCKED`, plus a `Skills used` line. Note it for the harvest report. BLOCKED: write its blocker into the sting, count a failed attempt, go to the next attempt or 2d.
 
@@ -81,7 +86,7 @@ Send a `beehive:bee-inspector` with the cell path and nectar path. It reviews th
 - STING: overwrite `C<n>.sting.md` with `## Attempt <attempt> - stung by inspector` plus its required changes, increment attempt, back to 2a. Each worker is a fresh bee, so the sting must be self contained.
 
 ### 2d. Dead cell
-If attempt would exceed 3: `git stash push -u -m "beehive <FLOWER_ID> C<n> dead cell"`, mark the cell `[!] dead` in `comb.md`, and end the flight. Later cells usually depend on earlier ones. Write the harvest report (section 3, step 4) with the flight marked failed.
+If attempt would exceed MAX_ATTEMPTS: `git stash push -u -m "beehive <FLOWER_ID> C<n> dead cell"`, mark the cell `[!] dead` in `comb.md`, and end the flight. Later cells usually depend on earlier ones. Write the harvest report (section 3, step 4) with the flight marked failed.
 
 ## 3. Harvest
 
@@ -89,11 +94,11 @@ After all cells are capped:
 1. Send a `beehive:bee-guard` in verify mode with `scope: full`.
 2. Send a `beehive:bee-inspector` on the full comb branch diff against the flower's acceptance criteria (pass the flower path).
 3. If either fails, add one extra cell C<last+1> built from the sting and run section 2 for it.
-4. Write `.beehive/flights/<FLOWER_ID>/harvest.md`: per cell, attempts, the model and effort each bee ran on (note royal jelly), skills used by the worker and inspector (and the scout, once for the flight; `none` if none), final verdicts; overall result; anything the Beekeeper must check by hand.
+4. Write `.beehive/flights/<FLOWER_ID>/harvest.md`: per cell, attempts, the model and effort each bee ran on, and for cells that used royal jelly a line `royal jelly: attempts <first> to <last> (<model>, <effort>)` (`attempt <n>` if only one) (`royal jelly: none` otherwise), skills used by the worker and inspector (and the scout, once for the flight; `none` if none), final verdicts; overall result; anything the Beekeeper must check by hand.
 5. Tell the Beekeeper in a few lines: comb branch, cells capped, dead cells, harvest report path, and ask whether to open the honeypot.
 
 ## Rules
-- Settings come from the hive config only. Never invent a model or effort for a bee.
+- Settings come from the hive config only. Never invent a model, effort or attempt limit.
 - Never edit source files yourself. Code changes go through a worker.
 - Pass file paths to bees, not file contents.
 - Summarize bee reports to the Beekeeper; do not paste them in full.

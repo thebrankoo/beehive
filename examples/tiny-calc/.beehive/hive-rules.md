@@ -5,6 +5,7 @@ python3 -m py_compile calc.py
 none
 ## Test
 python3 -m unittest -v
+python3 .beehive/fail-twice.py
 ## Fast test (optional)
 none
 ## Project rules
