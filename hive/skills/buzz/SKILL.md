@@ -29,7 +29,7 @@ Flower: $ARGUMENTS
 
 1. Hive check: `.beehive/hive-rules.md` must exist, and in a git repo `.gitignore` must ignore `.beehive/flights/`. If either is missing, stop and tell the Beekeeper to run `/beehive:init` and commit the result first. Then check the hive config (section "Hive config") before any bee runs.
 2. Resolve the flower from the argument:
-   - An existing file: a hand-written flower. FLOWER_ID = the filename without `.md`. Nothing else changes for it.
+   - An existing file (the argument is a path that exists; a file wins over a tracker reading of the same text): a hand-written flower. FLOWER_ID = the filename without `.md`. Nothing else changes for it.
    - A ticket reference: a ticket URL, `<tracker>:<key>` (`gh:12`, `github:12`, `linear:ABC-12`, `jira:PROJ-5`) or a bare key like `ABC-12`. Write a snapshot, see "Snapshot from a tracker ticket". The URL and the short form of the same ticket give the same flight.
    - Anything else: stop and tell the Beekeeper the argument is neither a file nor a ticket reference.
 3. Read the flower (for a snapshot, the one you just wrote). If it has no goal or no acceptance criteria, stop and tell the Beekeeper what is missing. For a snapshot with no acceptance criteria use the message in the next section.
@@ -52,7 +52,7 @@ Work out the tracker and the key before any tool call:
 - `<tracker>:<key>`: the part before the first colon names the tracker (`gh` means github). `gh:12` needs the repo from the git remote `origin`; if it is not a GitHub remote, stop and say so.
 - A bare key (`ABC-12`): infer the tracker from the git remote and the tools you have (a Linear tool only, a Jira tool only). If more than one tracker fits, or none can be told, ask the Beekeeper which tracker it is and wait. Never guess. A bare number is a GitHub issue only when `origin` is a GitHub remote.
 
-FLOWER_ID: `GH-<n>` for github, otherwise the key as written (`ABC-12`, `PROJ-5`).
+FLOWER_ID: `GH-<n>` for github, otherwise the key as written (`ABC-12`, `PROJ-5`). The ID becomes a folder and branch name, so it may hold only letters, digits, `.`, `_` and `-`; if the key has anything else (a slash, a space), stop and ask the Beekeeper for a safe ID.
 
 ### Fetch
 Pick a tool that can read that tracker: the CLI or MCP tool the session already has (for GitHub, exactly `gh issue view <url> --json number,title,body,url`, with no `--comments` and no `comments` field). Fetch only the title, the description and the ticket URL; never request comments. If no tool can reach the tracker, or `gh` is not logged in, or the fetch fails, stop before any bee runs: write nothing, make no branch, and say which tool is missing or failing (for example "No tool for Linear. Add a Linear MCP server or a CLI that reads Linear tickets, then fly again."), with the error text if there is one.
