@@ -43,7 +43,7 @@ Terms: see [docs/GLOSSARY.md](docs/GLOSSARY.md). Current state and next steps: [
 
 To try it without touching your own repo, use the example: `scripts/try-example.sh`, then `cd /tmp/beehive-tiny-calc && claude --plugin-dir <this repo>/hive --permission-mode acceptEdits` and `/beehive:buzz .beehive/meadow/CALC-1.md`. CALC-2 shows royal jelly after two failed attempts.
 
-For the parallel-cells work (swarm, #16) there is a second example: `scripts/try-example.sh --example swarm-calc` sets up `/tmp/beehive-swarm-calc` with four flowers (`SWARM-1` parallel and dependent cells, `SWARM-2` overlapping files, `SWARM-3` a forced cherry-pick conflict, `SWARM-4` a cell that always dies). Today they fly one cell at a time; `examples/swarm-calc/README.md` says how to fly each scenario and what to expect.
+For the parallel-cells work (swarm, #16) there is a second example: `scripts/try-example.sh --example swarm-calc` sets up `/tmp/beehive-swarm-calc` with four flowers (`SWARM-1` parallel and dependent cells, `SWARM-2` overlapping files, `SWARM-3` a forced cherry-pick conflict, `SWARM-4` a cell that always dies). With `--swarm 2` or more they fly in parallel (happy path); `examples/swarm-calc/README.md` says how to fly each scenario and what to expect.
 
 To fly from a GitHub issue instead of a flower file: `/beehive:buzz https://github.com/<owner>/<repo>/issues/<n>`. The Queen reads the issue with your `gh`, writes a snapshot flower to `.beehive/flights/GH-<n>/flower.md` (gitignored, `Source:` line on top, no comments or attachments) and flies it. The issue needs acceptance criteria (a checklist or an "Acceptance criteria" section); without them the Queen stops and the Beekeeper adds them or hand-writes a flower. Try it offline with the stub: `PATH=<this repo>/examples/stub-gh:$PATH claude ...`, then `/beehive:buzz https://github.com/beehive-fixtures/tiny-calc/issues/1` (issue 2 has no criteria).
 
@@ -122,13 +122,13 @@ royal_jelly:             # or `royal_jelly: off`
 
 Defaults are as shown. From `on_attempt` on, the worker runs on royal jelly's model and effort; it is never downgraded below the worker's own model. With `royal_jelly: off`, every attempt uses the worker's configured model. `harvest.md` marks each cell that used royal jelly and on which attempt.
 
-Swarm (parallel cells) has a switch, but filling cells in parallel is not built yet:
+Swarm (parallel cells), happy path:
 
 ```yaml
 swarm: 3                 # 1 to 8 cells at once; absent or 1 means one at a time
 ```
 
-`/beehive:buzz <flower> --swarm [n]` overrides it (flag in any position, bare flag means 3, `--swarm 1` forces one at a time). A bad value in the flag or the config stops the flight before any bee runs. The scout writes a `Depends on:` line and an `## Expected files` list in every cell file; for now a swarm above 1 is only noted in `harvest.md` and cells are still filled one at a time.
+`/beehive:buzz <flower> --swarm [n]` overrides it (flag in any position, bare flag means 3, `--swarm 1` forces one at a time). A bad value in the flag or the config stops the flight before any bee runs. The scout writes a `Depends on:` line and an `## Expected files` list in every cell file; with a swarm above 1 the Queen fills independent cells at the same time. Each cell gets its own worktree (`.beehive/flights/<ID>/worktrees/C<n>`, branch `hive-cell/<ID>/C<n>`) made from the comb branch HEAD, starts when a slot is free and its `Depends on:` cells are capped, and never runs next to a cell with overlapping expected files. A capped cell is cherry-picked onto the comb branch as one `<ID> C<n>: <title>` commit, then its worktree and branch are removed. Harvest stays sequential, and `harvest.md` records the swarm size and the serialised cells. A dead cell or a cherry-pick conflict in a swarm is not handled yet: the flight ends failed and leaves the worktrees for inspection.
 
 Models are aliases only: `haiku`, `sonnet`, `opus`, `fable`. Effort: `low`, `medium`, `high`, `xhigh`, `max`. The Queen checks the file before any bee runs and refuses unknown bee names, other models, bad effort values, a bad `max_attempts`, a bad `swarm` and an `on_attempt` greater than `max_attempts`. It warns if `CLAUDE_CODE_EFFORT_LEVEL` or `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is set (they beat the config) or if the session model differs from `queen.model`. The harvest report lists the model and effort each bee ran on. Per-call effort needs Claude Code 2.1.292 or later. See [ADR 0001](docs/adr/0001-hive-config-via-per-call-overrides.md).
 

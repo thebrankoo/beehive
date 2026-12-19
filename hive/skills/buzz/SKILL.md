@@ -24,7 +24,7 @@ Arguments: $ARGUMENTS
 - Comb branch: `hive/<FLOWER_ID>`. Honey: all capped cells after the final check.
 - Grade: the grader bee's risk level for the honey (`RISK: LOW | MEDIUM | HIGH`) with reasons. It informs the Beekeeper and never blocks.
 - Honeypot: the pull request. Harvest report: `harvest.md`.
-- Swarm: the cells filled at the same moment, each in its own worktree. SWARM is its maximum size (1 means one cell at a time).
+- Swarm: the cells filled at the same moment, each in its own worktree. SWARM is its maximum size (1 means one cell at a time). Cell worktree: `.beehive/flights/<FLOWER_ID>/worktrees/C<n>`, on the cell branch `hive-cell/<FLOWER_ID>/C<n>` (never `hive/<FLOWER_ID>/...`: git cannot hold that next to the comb branch `hive/<FLOWER_ID>`).
 
 ## 0. Prepare the flight
 
@@ -34,7 +34,7 @@ Arguments: one flower reference (a file, a ticket URL, `<tracker>:<key>` or a ba
 - A bare flag means 3. The value must be digits only (no sign, no decimal point, no leading zero) and from 1 to 8. Anything else (`0`, `-1`, `2.5`, `abc`, an empty `--swarm=`) stops the flight before any bee runs and before anything is written, for example: "`--swarm` takes a whole number from 1 to 8, got `2.5`."
 - Any other token that starts with `--` and is not an existing file is an unknown flag: stop and say so. More than one flower token, or none, also stops the flight.
 
-SWARM is the flag's value if the flag is given (it overrides the hive config, so `--swarm 1` forces a sequential flight; a bad `swarm` in the config is still refused by the hive check even when the flag is valid), else the hive config's `swarm`, else 1. SWARM 1 is a plain flight, exactly as before. Parallel filling is not built yet: with SWARM above 1, tell the Beekeeper when the flight starts that a swarm of <SWARM> was asked for and that cells are still filled one at a time, and write the same line (`swarm: <SWARM> requested, filled one at a time`) near the top of `harvest.md`. Nothing else changes.
+SWARM is the flag's value if the flag is given (it overrides the hive config, so `--swarm 1` forces a sequential flight; a bad `swarm` in the config is still refused by the hive check even when the flag is valid), else the hive config's `swarm`, else 1. SWARM 1 is a plain flight, exactly as before. With SWARM above 1, cells are filled in parallel (section 2s) and the flight must be in a git repo (stop before any bee if it is not). Tell the Beekeeper when the flight starts that a swarm of <SWARM> is on. Harvest stays sequential.
 
 1. Hive check: `.beehive/hive-rules.md` must exist, and in a git repo `.gitignore` must ignore `.beehive/flights/`. If either is missing, stop and tell the Beekeeper to run `/beehive:init` and commit the result first. Then check the hive config (section "Hive config") before any bee runs.
 2. Resolve the flower from the flower token (the argument without the swarm flag):
@@ -148,7 +148,9 @@ It returns `COMB: OK`, `COMB: NEEDS_INPUT` or `COMB: TOO_BIG`. On anything but O
 
 Dependency contract: every cell file has a line `Depends on: none` or `Depends on: C<a>, C<b>` (earlier cells only) and an `## Expected files` section. The scout writes them on every flight. With SWARM 1 they are ignored. With SWARM above 1, check with `grep` (never by reading the files) that each cell file has both (`^Depends on:` and `^## Expected files`). If any lacks one, stop before any worker runs and name the cells, because a missing `Depends on:` line must never be read as "no dependencies".
 
-## 2. Fill each cell (in comb order, one at a time)
+## 2. Fill each cell (SWARM 1: in comb order, one at a time)
+
+This section is the sequential flight. With SWARM above 1 use section 2s instead; the steps 2a to 2c are the same per cell, only where they run and who commits changes.
 
 For each cell C<n>, `attempt` starts at 1, maximum MAX_ATTEMPTS (the hive config's `max_attempts`, default 3).
 
@@ -176,6 +178,37 @@ Send a `beehive:bee-inspector` with the cell path, nectar path and the inspector
 ### 2d. Dead cell
 If attempt would exceed MAX_ATTEMPTS: `git stash push -u -m "beehive <FLOWER_ID> C<n> dead cell"`, mark the cell `[!] dead` in `comb.md`, and end the flight. Later cells usually depend on earlier ones. Write the harvest report (section 3, step 5) with the flight marked failed. Send no grader.
 
+## 2s. Fill cells in a swarm (SWARM above 1)
+
+Per cell the pipeline is the one in 2a to 2d (worker, guard, inspector, stings, attempts, royal jelly all per cell, with that cell's own attempt counter). What changes: each cell works in its own worktree, several cells run at once, and the Queen alone commits to the comb branch.
+
+State per cell: waiting, running (with its stage and attempt), capped, dead. Dependencies and file lists come from the cell files, but read only the lines you need: `grep '^Depends on:'` and `sed -n '/^## Expected files/,/^## /p'`, never the whole file.
+
+### Starting a cell
+A waiting cell may start when all of these hold:
+- every cell in its `Depends on:` is capped (already cherry-picked onto the comb branch)
+- fewer than SWARM cells are running
+- it does not overlap a running cell. Two cells overlap when their Expected files share a path, or one path is a folder that holds the other. An overlap also holds back a cell behind an earlier waiting cell it overlaps (comb order wins), so the earlier cell is never starved.
+
+Check cells in comb order. When a cell is held back only by an overlap, remember it as serialised: `C<b> after C<a> (both expect <path>)`; the harvest report lists every serialised cell with that reason. A cell held back by an unmet dependency or a full swarm is not serialised, it just waits.
+
+To start a cell: from the repo root, with the main working tree clean on the comb branch, run `git worktree add -b hive-cell/<FLOWER_ID>/C<n> .beehive/flights/<FLOWER_ID>/worktrees/C<n> hive/<FLOWER_ID>`. This branches from the current comb branch HEAD, so it holds every capped cell. Use the absolute path of the worktree from here on (WORKTREE). If it fails, stop the flight and say why.
+
+### Running the swarm
+Work in rounds. In each round, send the next bee for every running cell and a worker for every cell that can start, all in one response so they run at the same time, then wait for all of them and handle each report on its own:
+- Each bee call gets the same inputs as in 2a to 2c plus `Worktree: <WORKTREE>`, and every flight file path (cell, nectar, sting, guard log, hive rules, briefs) as an absolute path in the main repo's flight folder. Bees read, edit and run commands inside the worktree and write flight files where the paths say. Never give two bees the same worktree at once.
+- Worker, guard, inspector, stings, attempts and royal jelly work exactly as in 2a to 2c, per cell. A fail or sting adds an attempt for that cell only and the same worktree is reused.
+- After a round, start the cells that can now start (slots freed by caps or by the end of a cell's pipeline), so a free slot is filled in the next round.
+
+### Capping
+On CAP (the inspector's report saved to `C<n>.inspection.md`): commit the cell in its worktree as `<FLOWER_ID> C<n>: <cell title>` (`git -C <WORKTREE> add -A`, then `git -C <WORKTREE> commit`), then in the main working tree, one cell at a time, run `git cherry-pick <sha>` so the comb branch gets that one commit with the usual message. Then remove the cell's worktree and branch: `git worktree remove --force <WORKTREE>` and `git branch -D hive-cell/<FLOWER_ID>/C<n>`. Mark the cell `[x] capped` in `comb.md`. Cherry-pick two capped cells in comb order.
+
+### When it goes wrong (not handled yet)
+A dead cell (attempts used up) or a cherry-pick that does not apply cleanly is not handled in a swarm yet. Run `git cherry-pick --abort` if one is open, start no more cells, wait for the running cells to finish their round, then end the flight as failed: leave every worktree and cell branch as they are, list them, write the harvest report (section 3, step 5) marked failed with the cause, send no grader and tell the Beekeeper plainly. Never resolve a conflict yourself and never discard a worktree that holds work.
+
+### When all cells are capped
+Check that nothing is left behind: `git worktree prune`, then `git worktree list` must show only the main working tree and `git branch --list 'hive-cell/<FLOWER_ID>/*'` must be empty. Remove the empty `.beehive/flights/<FLOWER_ID>/worktrees/` folder. If a worktree or branch is left, remove it only when its cell is capped, and say so in the report otherwise. Then harvest (section 3), which runs in the main working tree, one step at a time. An extra fix cell is filled sequentially as in section 2.
+
 ## 3. Harvest
 
 After all cells are capped:
@@ -183,7 +216,7 @@ After all cells are capped:
 2. Send a `beehive:bee-inspector` on the full comb branch diff against the flower's acceptance criteria (pass the flower path and the inspector brief path if it exists).
 3. If either fails, add one extra cell C<last+1> built from the sting and run section 2 for it.
 4. Grade (only now: the harvest guard and inspection passed, or the extra cell was capped; never after a dead cell or a failed flight). Send one `beehive:bee-grader` with the flower path, comb path, flight folder path, the default branch name and the grader brief path if it exists. It returns `RISK: LOW | MEDIUM | HIGH` with reasons and a `Skills used` line. Note it for the harvest report. The grade informs the Beekeeper only: never sting, cap, retry or stop the flight because of it, and never change a grade yourself. If the grader fails to return a `RISK:` line, say `grade: unavailable` in the report and go on.
-5. Write `.beehive/flights/<FLOWER_ID>/harvest.md`: per cell, attempts, the model and effort each bee ran on, and for cells that used royal jelly a line `royal jelly: attempts <first> to <last> (<model>, <effort>)` (`attempt <n>` if only one) (`royal jelly: none` otherwise), briefs used, skills used by the worker and inspector (and the scout, once for the flight; `none` if none), the guards that ran with their exit codes (cell guards per cell, harvest guards once); final verdicts; the grade (`RISK: <level>`, its reasons, the minimum level applied, the grader's model and effort and its skills used), or `grade: not graded` for a failed flight (a HIGH grade goes first in the report under a line `RISK: HIGH`); overall result; for a snapshot flower whose ticket changed since the previous snapshot (TICKET_CHANGED) a line `NOTE: the ticket text changed since the previous flight (<what changed>)` near the top; anything the Beekeeper must check by hand. If there were no guards, start the report with `WARNING: no guards ran. Nothing was built, linted or tested mechanically.` (for one empty stage: `WARNING: no cell guards ran` or `WARNING: no harvest guards ran`).
+5. Write `.beehive/flights/<FLOWER_ID>/harvest.md`: per cell, attempts, the model and effort each bee ran on, and for cells that used royal jelly a line `royal jelly: attempts <first> to <last> (<model>, <effort>)` (`attempt <n>` if only one) (`royal jelly: none` otherwise), briefs used, skills used by the worker and inspector (and the scout, once for the flight; `none` if none), the guards that ran with their exit codes (cell guards per cell, harvest guards once); final verdicts; with SWARM above 1 the lines `swarm: <SWARM>` and `serialised: none` or one `serialised: C<b> after C<a> (both expect <path>)` per cell held back by an overlap; the grade (`RISK: <level>`, its reasons, the minimum level applied, the grader's model and effort and its skills used), or `grade: not graded` for a failed flight (a HIGH grade goes first in the report under a line `RISK: HIGH`); overall result; for a snapshot flower whose ticket changed since the previous snapshot (TICKET_CHANGED) a line `NOTE: the ticket text changed since the previous flight (<what changed>)` near the top; anything the Beekeeper must check by hand. If there were no guards, start the report with `WARNING: no guards ran. Nothing was built, linted or tested mechanically.` (for one empty stage: `WARNING: no cell guards ran` or `WARNING: no harvest guards ran`).
 6. Tell the Beekeeper in a few lines: comb branch, cells capped, dead cells, harvest report path, the grade with its reasons (for HIGH, put `RISK: HIGH` on its own line first and say plainly to review the change by hand before merging), the same warning if guards were missing, and ask whether to push the comb branch and open the honeypot (section 4). Do not ask after a failed flight.
 
 ## 4. Honeypot

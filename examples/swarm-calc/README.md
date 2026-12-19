@@ -27,7 +27,7 @@ cd /tmp/beehive-swarm-calc && claude --plugin-dir <this repo>/hive --permission-
 
 Fly one flower per fresh scratch repo (rerun the script between scenarios): a second flight in the same repo branches from the first flight's comb branch.
 
-Today the Queen fills one cell at a time, so every scenario runs sequentially and should end as described under "Sequential result". Once swarm exists (`swarm: <n>` in `.beehive/hive.yml` or `--swarm <n>` on the command), the "Swarm result" column is what to check in `harvest.md`, the comb branch history and `git worktree list`.
+Without swarm every scenario runs sequentially and should end as described under "Sequential result". With swarm (`swarm: <n>` in `.beehive/hive.yml` or `--swarm <n>` on the command) the "Swarm result" column is what to check in `harvest.md`, the comb branch history, `git worktree list` and `git branch --list 'hive-cell/*'`. Only SWARM-1 and SWARM-2 are built so far (try `--swarm 2`); SWARM-3 and SWARM-4 end the flight failed and leave their worktrees.
 
 | Scenario | Command | Sequential result | Swarm result |
 | --- | --- | --- | --- |
