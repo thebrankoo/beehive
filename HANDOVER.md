@@ -1,0 +1,81 @@
+# Beehive handover
+
+Date: 2026-12-19
+Status: v1 written and packaged as the `beehive` plugin (0.1.0). Not yet run end to end in a real Claude Code session. This is the initial setup; expect the prompts and flow to change a lot after the first flights.
+
+## Goal
+
+A universal (not iOS-specific) software factory that runs on a plain Claude subscription in local Claude Code, zero extra budget. One flower (ticket) goes in; the Queen splits it into cells, cheap bees do the work in separate contexts, every cell is gated by a guard and an inspector, failed work is stung back for rework, and approved work ends up as honey on a comb branch ready for a honeypot (PR).
+
+## What exists
+
+- Plugin `beehive` in `hive/` (`.claude-plugin/plugin.json`), marketplace in `.claude-plugin/marketplace.json` at the repo root.
+- `/beehive:buzz` skill (`hive/skills/buzz/SKILL.md`): Queen instructions for the full flight: hive check, prepare, scout, cell loop, dead-cell handling, harvest, report.
+- `/beehive:init` skill (`hive/skills/init/SKILL.md`): one-time repo setup: flower template, gitignore, hive rules via a guard bee, suggested permission allow list (written only on the Beekeeper's yes).
+- Four bees (`hive/agents/`), sent as `beehive:bee-<role>`:
+  - `bee-scout` sonnet, read + write in flight folder only, writes comb and cells.
+  - `bee-worker` haiku, edits code, never commits, writes nectar.
+  - `bee-guard` haiku, runs build/lint/test, writes hive rules on first flight, never edits code.
+  - `bee-inspector` sonnet, read-only, CAP or STING.
+- All bees have `Agent` in `disallowedTools`, so no nested bees.
+- `scripts/try-example.sh` + `examples/tiny-calc` for a quick test flight (Python stdlib only, flower CALC-1). Load the plugin with `--plugin-dir`.
+- `docs/GLOSSARY.md`.
+
+## How it works (short)
+
+1. Queen checks that `/beehive:init` ran (hive rules exist, flights are gitignored), checks the flower, creates `.beehive/flights/<ID>/`, branches `hive/<ID>` from a clean tree.
+2. Scout writes `comb.md` and `cells/C<n>.md`. Each cell file is self contained because workers never see the flower.
+3. Per cell, max 3 attempts: worker -> guard -> inspector. FAIL or STING overwrites `C<n>.sting.md` and a fresh worker retries. Attempt 3 gets royal jelly (`model: sonnet` passed per invocation).
+4. CAP = commit `<ID> C<n>: <title>`. 3 failures = dead cell, `git stash`, flight ends.
+5. Harvest: full guard + inspector on the whole branch, one extra fix cell allowed, then `harvest.md` and a short report. Never pushes or opens a honeypot without the Beekeeper's yes.
+
+## Key decisions
+
+- State lives in files, bees get paths not contents. Keeps the Queen's context small and makes flights inspectable after the fact.
+- Bees report in fixed short formats (10 to 25 lines) so the Queen can parse verdicts.
+- Guard before inspector: no point spending sonnet tokens reviewing code that does not build.
+- Cells run sequentially. Parallel (swarm) deferred because `isolation: worktree` branches from the default branch, not the comb branch HEAD, so later cells would not see earlier capped cells.
+- One scout does research and planning. Splitting out an architect bee was considered and declined for v1.
+- Bee terms used in file names, commits, verdicts and docs.
+- Distributed as a plugin, not copied into repos. One source, versioned updates, easy to disable. Cost: bees cannot be edited per repo; per-repo differences belong in hive rules.
+- Repo setup moved out of `/buzz` into `/beehive:init`. In v1 `/buzz` wrote `hive-rules.md` and then required a clean tree, so the first flight in a fresh repo would stop itself.
+
+## Facts checked against Claude Code docs (Dec 2026)
+
+- Subagent frontmatter supports `name`, `description`, `tools`, `disallowedTools`, `model` (`haiku`, `sonnet`, `opus`, `fable`, full ID, `inherit`), `permissionMode`, `maxTurns`, `skills`, `hooks`, `isolation: worktree`, `effort`, `color`, `background`.
+- Model precedence: per-invocation `model` param > agent `model` field > `CLAUDE_CODE_SUBAGENT_MODEL` > parent model. Royal jelly relies on the per-invocation param.
+- Subagents can nest up to 3 levels by default; blocked here via `disallowedTools: Agent`.
+- Commands are merged into skills. In a plugin, `skills/<name>/SKILL.md` gives `/<plugin>:<name>`. `disable-model-invocation: true` keeps `/beehive:buzz` and `/beehive:init` manual only (the model does not see them).
+- Plugin agents are namespaced `<plugin>:<agent>`. Checked with a headless session: `beehive:bee-guard`, `beehive:bee-inspector`, `beehive:bee-scout`, `beehive:bee-worker`.
+- Plugin agents do not support `hooks`, `mcpServers` or `permissionMode` frontmatter. No bee uses them. Plugin-level hooks (`hooks/hooks.json`) are supported.
+- `${CLAUDE_SKILL_DIR}` in a skill resolves to that skill's folder; `/beehive:init` uses it to find `FLOWER_TEMPLATE.md`.
+- If the main session runs in `acceptEdits`, `auto` or `bypassPermissions`, that mode overrides a bee's `permissionMode`.
+
+Docs: https://code.claude.com/docs/en/sub-agents, https://code.claude.com/docs/en/slash-commands, https://code.claude.com/docs/en/plugins
+
+## Not verified yet
+
+- Full flight on tiny-calc. First thing to do.
+- `/beehive:init` on a repo without hive rules (tiny-calc ships its own).
+- Install from the marketplace after the first push to GitHub.
+- Whether the Queen reliably passes the per-invocation `model: sonnet` for royal jelly.
+- Whether bees stay within the report line limits.
+- Haiku's success rate as worker on a real codebase (iOS/TCA in particular).
+- Usage cost of one flight on the subscription.
+
+## Next steps (suggested order)
+
+1. Run `scripts/try-example.sh` and fly CALC-1 with `--plugin-dir`. Read every file in the flight folder and note where bees drifted.
+2. Run a real flower on one of your own repos (small change).
+3. Add a plugin hook or script so guard verdicts come from exit codes, not the model reading output.
+4. Flight resume: `/beehive:buzz` on a flower with an existing flight folder continues from the first uncapped cell instead of starting over.
+5. Honeypot step: optional `gh pr create` with `harvest.md` as body, only after the Beekeeper's yes.
+6. Swarm: parallel cells. Needs worktrees created from the comb branch HEAD (manual `git worktree add` by the Queen) plus a merge step, and the scout marking which cells are independent.
+7. Meadow runner: process several flowers in a row (headless `claude -p` loop), for unattended runs on a dedicated machine.
+8. Metrics in harvest: attempts per cell, stings by guard vs inspector, royal jelly rate. Use them to tune models and cell size.
+9. Evals with `claude plugin eval` so prompt changes to the Queen and bees are measured, not guessed.
+10. Add a LICENSE (needed for the public plugin directory) and an icon.
+
+## Working on this repo
+
+Edit files under `hive/`. Test with `claude --plugin-dir <this repo>/hive` in a scratch repo (`scripts/try-example.sh`); changes apply on the next launch. Validate with `claude plugin validate hive` and `claude plugin validate .`. Bump the version in `plugin.json` when releasing.

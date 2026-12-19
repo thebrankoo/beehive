@@ -1,0 +1,16 @@
+{
+  "name": "beehive",
+  "owner": {
+    "name": "thebrankoo"
+  },
+  "plugins": [
+    {
+      "name": "beehive",
+      "source": "./hive",
+      "description": "Beehive: a software factory for Claude Code. One flower (ticket) in, honey (a reviewed, tested comb branch) out."
+    }
+  ],
+  "metadata": {
+    "description": "Beehive: a software factory for Claude Code."
+  }
+}
