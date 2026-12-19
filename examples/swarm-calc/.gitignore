@@ -1,0 +1,6 @@
+# Beehive flight logs
+.beehive/flights/
+
+# Local lessons and logs written by session hooks
+.claude/nsit/
+__pycache__/

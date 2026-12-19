@@ -43,6 +43,8 @@ Terms: see [docs/GLOSSARY.md](docs/GLOSSARY.md). Current state and next steps: [
 
 To try it without touching your own repo, use the example: `scripts/try-example.sh`, then `cd /tmp/beehive-tiny-calc && claude --plugin-dir <this repo>/hive --permission-mode acceptEdits` and `/beehive:buzz .beehive/meadow/CALC-1.md`. CALC-2 shows royal jelly after two failed attempts.
 
+For the parallel-cells work (swarm, #16) there is a second example: `scripts/try-example.sh --example swarm-calc` sets up `/tmp/beehive-swarm-calc` with four flowers (`SWARM-1` parallel and dependent cells, `SWARM-2` overlapping files, `SWARM-3` a forced cherry-pick conflict, `SWARM-4` a cell that always dies). Today they fly one cell at a time; `examples/swarm-calc/README.md` says how to fly each scenario and what to expect.
+
 To fly from a GitHub issue instead of a flower file: `/beehive:buzz https://github.com/<owner>/<repo>/issues/<n>`. The Queen reads the issue with your `gh`, writes a snapshot flower to `.beehive/flights/GH-<n>/flower.md` (gitignored, `Source:` line on top, no comments or attachments) and flies it. The issue needs acceptance criteria (a checklist or an "Acceptance criteria" section); without them the Queen stops and the Beekeeper adds them or hand-writes a flower. Try it offline with the stub: `PATH=<this repo>/examples/stub-gh:$PATH claude ...`, then `/beehive:buzz https://github.com/beehive-fixtures/tiny-calc/issues/1` (issue 2 has no criteria).
 
 Any tracker works, not only GitHub: `/beehive:buzz` also takes a Linear or Jira URL, or the short form `<tracker>:<key>` (`linear:ABC-12`, `jira:PROJ-5`, `gh:12`), and a bare key like `ABC-12`. The Queen fetches through the tools the session already has (`gh`, a Linear or Atlassian MCP server, a CLI) and Beehive ships no tracker code and has no tracker settings. The URL and the short form of one ticket give the same flight and snapshot. Every flight fetches the ticket again and overwrites the snapshot, so an edited ticket is picked up, and `harvest.md` notes when the ticket text changed since the previous flight. The ID names the folder and the `hive/<ID>` branch; if the same ID already belongs to a different source (a meadow flower, another tracker, another repo's issue) the Queen stops and says so. Re-flying when the `hive/<ID>` branch already exists is a known gap. If a key fits more than one tracker (`ABC-12` is Linear or Jira) the Queen asks which; if no tool can reach the tracker it stops before any bee and names what is missing. Try it offline with the stub: `PATH=<this repo>/examples/stub-linear:$PATH claude ...`, then `/beehive:buzz linear:ABC-12` (`linear:ABC-13` has no criteria).
@@ -58,8 +60,9 @@ hive/                             the beehive plugin
   skills/buzz/                    /beehive:buzz (Queen instructions)
   skills/init/                    /beehive:init (sets up a repo, holds FLOWER_TEMPLATE.md, HIVE_TEMPLATE.yml and BRIEF_INSPECTOR.md and BRIEF_GRADER.md)
   agents/                         bee-scout, bee-worker, bee-guard, bee-inspector, bee-grader
-scripts/try-example.sh            set up examples/tiny-calc in /tmp for a test flight
+scripts/try-example.sh            set up an example (tiny-calc, or --example swarm-calc) in /tmp for a test flight
 examples/tiny-calc/               tiny Python project with flowers CALC-1 and CALC-2 and two guards
+examples/swarm-calc/              small Python project with flowers SWARM-1 to SWARM-4 for the parallel, overlap, conflict and dead-cell scenarios
 examples/stub-gh/                 stub `gh` with canned issues for GitHub issue flights (put first on the PATH)
 examples/stub-linear/             stub `linear` CLI with canned tickets for non-GitHub tracker flights
 docs/GLOSSARY.md                  Beehive terminology

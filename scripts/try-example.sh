@@ -1,20 +1,28 @@
 #!/usr/bin/env bash
 # Copy the tiny-calc example to a temp folder and make it a git repo.
 # The plugin is loaded from this repo's hive/ with --plugin-dir, so edits show up on the next launch.
-# Usage: scripts/try-example.sh [--no-guards | --bare] [dest]   (default dest: /tmp/beehive-tiny-calc)
+# Usage: scripts/try-example.sh [--example <name>] [--no-guards | --bare] [dest]
+#   --example picks a folder under examples/ (default tiny-calc, other: swarm-calc).
+#   Default dest: /tmp/beehive-<name>
 # --no-guards sets `guards: []` in the copy, to check the no-guards warning.
 # --bare removes the .beehive folder, to check /beehive:init on a fresh repo.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+EXAMPLE=tiny-calc
+if [ "${1:-}" = "--example" ]; then EXAMPLE="${2:?--example needs a name}"; shift 2; fi
+if [ ! -d "$ROOT/examples/$EXAMPLE" ] || [ "$EXAMPLE" = "stub-gh" ] || [ "$EXAMPLE" = "stub-linear" ]; then
+  echo "Unknown example: $EXAMPLE (use tiny-calc or swarm-calc)" >&2
+  exit 1
+fi
 NO_GUARDS=0
 BARE=0
 if [ "${1:-}" = "--no-guards" ]; then NO_GUARDS=1; shift; fi
 if [ "${1:-}" = "--bare" ]; then BARE=1; shift; fi
-DEST="${1:-/tmp/beehive-tiny-calc}"
+DEST="${1:-/tmp/beehive-$EXAMPLE}"
 
 rm -rf "$DEST"
-cp -R "$ROOT/examples/tiny-calc" "$DEST"
+cp -R "$ROOT/examples/$EXAMPLE" "$DEST"
 cd "$DEST"
 if [ "$BARE" = 1 ]; then rm -rf .beehive .gitignore; fi
 if [ "$NO_GUARDS" = 1 ]; then
@@ -27,10 +35,18 @@ PY
 fi
 git init -q -b main
 git add -A
-git commit -qm "tiny-calc baseline"
+git commit -qm "$EXAMPLE baseline"
 
 echo "Ready: $DEST"
 echo "  cd $DEST && claude --plugin-dir $ROOT/hive --permission-mode acceptEdits"
+if [ "$EXAMPLE" = "swarm-calc" ]; then
+  echo "  swarm scenarios (one flower per fresh scratch repo, see examples/swarm-calc/README.md):"
+  echo "    /beehive:buzz .beehive/meadow/SWARM-1.md  parallel and dependent cells"
+  echo "    /beehive:buzz .beehive/meadow/SWARM-2.md  overlapping files"
+  echo "    /beehive:buzz .beehive/meadow/SWARM-3.md  forced cherry-pick conflict"
+  echo "    /beehive:buzz .beehive/meadow/SWARM-4.md  a cell that always dies"
+  exit 0
+fi
 echo "  then: /beehive:buzz .beehive/meadow/CALC-1.md"
 echo "  guard sting fixture: same flower; the test guard fails twice (exit 1), so expect C1.guard.md and C1.sting.md"
 echo "  no guards: scripts/try-example.sh --no-guards, then fly CALC-1 and expect the WARNING in harvest.md"
