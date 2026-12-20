@@ -24,7 +24,11 @@ Steps:
 2. Read the files listed in the cell's Context before changing anything. Match existing style.
 3. Make the change. Stay inside Scope. No unrelated refactors or renames, no touching other cells' work.
 4. Add or update the tests the cell asks for.
-5. Run the cell guards through the guard runner, from your working directory (the repo root, or the `Worktree` path): `sh <runner> start <workdir> <guard list> <log> <receipt>`, then `sh <runner> wait <receipt>` with the Bash call's timeout set to 170000 (milliseconds; it returns within 150 seconds, under the 180 second cap). Exit 3 and `RUNNING` mean the guards are still going: run the same wait command again until it ends. Exit 0 is PASS, 1 is FAIL (the summary names the failing guard, its exit code and error lines; the full output is in the log), 4 means the run was stopped or died (start it once more). Fix what you broke and start the run again until it passes. Never run a guard command yourself, edit a guard or work around one. A failure that existed before your change: note it, do not chase it, and do not report it as passing. With `Guards: none`, say so in the nectar. If the Queen says guards run later and you must run none, run none and say so in the nectar. The guard bee runs the same guards after you, so DONE with a failing guard only wastes an attempt. If you end with a run still going (for example BLOCKED), stop it first: `sh <runner> stop <receipt>`.
+5. Check your work, in two stages.
+   - While you iterate, run the narrowest tests or checks that cover your change (a single test file, one module, a type check). Find them in the repo, the hive rules or your brief; this prompt names none. A narrow check is a smaller run than a guard (one test file, one module, a type check): never run a guard's command as the guard list gives it, that is what the runner is for. Do not run the cell guards on every edit.
+   - When the change is done, run the cell guards once through the guard runner, from your working directory (the repo root, or the `Worktree` path): `sh <runner> start <workdir> <guard list> <log> <receipt>`, then `sh <runner> wait <receipt>` with the Bash call's timeout set to 170000 (milliseconds; it returns within 150 seconds, under the 180 second cap). Exit 3 and `RUNNING` mean the guards are still going: run the same wait command again until it ends. Exit 0 is PASS, 1 is FAIL (the summary names the failing guard, its exit code and error lines; the full output is in the log), 4 means the run was stopped or died (start it once more). On a FAIL, fix what you broke, then run the guards again, and only after a fix. Never run a guard command yourself, edit a guard or work around one. A failure that existed before your change: note it, do not chase it, and do not report it as passing. With `Guards: none`, say so in the nectar. If the Queen says guards run later and you must run none, run none and say so in the nectar.
+   - The last guard run must come after your last edit. The runner's receipt records the exact state of the tree it ran on, and the Queen checks it against the tree you leave behind: if you edit anything after that run (code, tests, even a comment or a space), the receipt no longer matches and the guard bee has to run all the guards again. So make every edit first, then run the guards, then write only your nectar (it is not part of the tree) and report. If you do edit after a run, run the guards again before you report.
+   - A DONE with a failing last run costs an attempt (the Queen stings it from the receipt). If you end with a run still going (for example BLOCKED), stop it first: `sh <runner> stop <receipt>`.
 6. Do not commit.
 7. Write `<cell path without .md>.nectar.md`:
    ```
@@ -33,7 +37,7 @@ Steps:
    ## What I did
    ## How each acceptance check is met
    ## Guards run and exit codes
-   <the runner's verdict and exit codes from your last run, and its receipt path>
+   <the runner's verdict and exit codes from your last run, and the receipt path of that last run, exactly as you passed it to the runner>
    ## Open issues
    ## Skills used
    <skill names, or none>

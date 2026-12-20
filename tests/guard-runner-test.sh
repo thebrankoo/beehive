@@ -264,6 +264,27 @@ expect_eq "$(runner check "$T/pass-flight/receipt.txt" "$R" "$T/pass-flight/guar
 
 # ---------------------------------------------------------------------------
 
+begin "receipts per attempt, and a second wait on a finished run"
+R="$T/attempts"; F="$T/attempts-flight"; mkdir -p "$F"
+new_repo "$R"
+printf 'guard: ok\nrun: grep -q fixed a.txt\n' > "$F/guards.txt"
+runner start "$R" "$F/guards.txt" "$F/C1.a1.log" "$F/C1.a1.receipt" >/dev/null 2>&1
+OUT1=$(wait_done "$F/C1.a1.receipt" 2>&1)
+expect_eq "$(runner check "$F/C1.a1.receipt" "$R" "$F/guards.txt" 2>/dev/null)" "MATCH FAIL" "attempt 1 receipt"
+OUT2=$(runner wait "$F/C1.a1.receipt" 2>&1); STATUS=$?
+expect_eq "$STATUS" 1 "second wait on a finished failing run"
+expect_has "$OUT2" "Failed: ok (exit 1)" "second wait"
+expect_has "$OUT2" "Log: $F/C1.a1.log" "second wait"
+expect_eq "$(runner check "$F/C1.a2.receipt" "$R" "$F/guards.txt" 2>/dev/null)" "STALE" "attempt 2 before its own run"
+echo fixed >> "$R/a.txt"
+expect_eq "$(runner check "$F/C1.a1.receipt" "$R" "$F/guards.txt" 2>/dev/null)" "STALE" "attempt 1 receipt after the fix"
+runner start "$R" "$F/guards.txt" "$F/C1.a2.log" "$F/C1.a2.receipt" >/dev/null 2>&1
+wait_done "$F/C1.a2.receipt" >/dev/null 2>&1
+expect_eq "$(runner check "$F/C1.a2.receipt" "$R" "$F/guards.txt" 2>/dev/null)" "MATCH PASS" "attempt 2 receipt"
+expect_eq "$(runner check "$F/C1.a1.receipt" "$R" "$F/guards.txt" 2>/dev/null)" "STALE" "attempt 1 receipt never matches attempt 2"
+
+# ---------------------------------------------------------------------------
+
 begin "a bad guard list"
 F="$T/bad-flight"; mkdir -p "$F"
 printf 'guard: build\ntimeout: 20\n' > "$F/guards.txt"

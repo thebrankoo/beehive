@@ -15,7 +15,8 @@ A software factory for Claude Code. One flower (ticket) in, honey (a reviewed, t
         |
    for each cell:
      Worker bee (haiku; royal jelly from `on_attempt`, default opus on the 3rd try) -> code + C<n>.nectar.md
-     Guard bee  (haiku)  your guards, exit codes  -> PASS | FAIL
+     Guards: the worker's own guard run counts when its receipt matches the tree;
+     otherwise Guard bee (haiku) runs them -> PASS | FAIL (exit codes)
      Inspector bee (sonnet) diff vs checks        -> CAP | STING
        FAIL or STING -> C<n>.sting.md -> fresh worker (max_attempts, default 3)
        CAP -> commit on hive/ABC-12, next cell
@@ -156,12 +157,14 @@ guards:
 - `name` and `run` are required, names are unique. The Queen refuses to fly on a bad guard before any bee runs.
 - `name` and `run` are one line each (several commands: put them in a script and run the script).
 - Every guard run goes through the guard runner (`hive/skills/buzz/guard-runner.sh`). The Queen writes the cell and harvest guards once per flight to `guards.cell.txt` and `guards.harvest.txt` in the flight folder and gives bees the runner path and that file, never the commands. The runner runs the guards in order in the background, stops at the first failure, stops a guard that runs past its `timeout` (exit `timeout`), and writes the log and a receipt. Bees call `wait` until the run is done; `wait` always returns before the 180 second cap Claude Code puts on bee commands, so a guard may run for minutes without a bee looking stuck. A bee only ever waits on or stops its own run, and never looks up or kills processes by name.
-- The worker runs every cell guard through the runner before it reports DONE. The guard bee then runs the guards for the stage (cell or harvest) through the runner, reports the runner's summary unchanged and passes only if every guard exited 0. It edits and writes nothing and has no Skill tool.
+- While it iterates, the worker runs the narrowest tests or checks it finds in the repo, the hive rules or its brief (Beehive names none). When the change is done it runs every cell guard once through the runner, and again only after a fix. Its last guard run must come after its last edit, and the nectar names the receipt of that run.
+- After DONE the Queen runs the runner's `check` on that receipt, in the repo root or the cell's worktree, with the current guard list. `MATCH PASS` is the cell's guard verdict (no guard bee, straight to the inspector). `MATCH FAIL` stings the cell from the receipt, same content as a guard bee sting (failing guard, exit code, at most 15 error lines, log path). `STALE` (the worker edited after its last run, the guard list changed, no receipt, no git, or `swarm_guards: serial`, where workers run no guards) sends the guard bee. A receipt belongs to one cell and one attempt, so an earlier attempt's receipt never counts. Stings, attempts and royal jelly count as before, and `harvest.md` shows `guard: receipt` or `guard: guard bee` per cell. See [ADR 0004](docs/adr/0004-worker-guard-receipt-replaces-guard-bee.md).
+- The guard bee runs the harvest guards, and the cell guards when the receipt does not match, through the runner. It reports the runner's summary unchanged and passes only if every guard exited 0. It edits and writes nothing and has no Skill tool.
 - Full output goes to `cells/C<n>.guard.md` (harvest: `harvest.guard.md`) in the flight folder, written by the runner. A failing guard becomes the sting: guard name, exit code and at most 15 error lines.
 - No guards is valid, but then nothing is built, linted or tested mechanically. The Queen skips the guard bee, and `harvest.md` and the final message carry a warning.
 - Before 0.5.0 the guard bee detected build, lint and test commands into the hive rules. Move those commands into `guards:` and remove the command sections from `hive-rules.md`.
-- Coming next (#25): the runner also writes a receipt with a tree fingerprint, so a worker's matching guard run can stand in for the guard bee (`check`). Flights write receipts now but do not read them yet; the guard bee still runs for every cell.
 - To fly the waiting path on purpose, use `scripts/try-example.sh --slow-guard`: it adds a cell guard `slow` (`sleep 200`) to the copy.
+- To fly the stale receipt on purpose, use `scripts/try-example.sh --late-edit` (tiny-calc): a worker brief makes a worker edit `calc.py` after its last guard run, so `check` says `STALE` on attempt 1 and the guard bee runs.
 
 ## Skills
 
