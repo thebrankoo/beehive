@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Copy the tiny-calc example to a temp folder and make it a git repo.
 # The plugin is loaded from this repo's hive/ with --plugin-dir, so edits show up on the next launch.
-# Usage: scripts/try-example.sh [--example <name>] [--no-guards] [--bare] [--slow-guard] [--late-edit] [dest]
+# Usage: scripts/try-example.sh [--example <name>] [--no-guards] [--bare] [--slow-guard] [--harvest-guard] [--late-edit] [dest]
 #   --example picks a folder under examples/ (default tiny-calc, other: swarm-calc).
 #   Default dest: /tmp/beehive-<name>
 # --no-guards sets `guards: []` in the copy, to check the no-guards warning.
 # --bare removes the .beehive folder, to check /beehive:init on a fresh repo.
 # --slow-guard adds a last cell guard `slow` that sleeps 200 seconds (over the 180 second
 #   cap on bee commands), to fly the waiting path of the guard runner on purpose.
+# --harvest-guard adds a guard `lint` that runs only at harvest (`when: harvest`), to check that the
+#   harvest reuses the `both` guards that passed on the identical tree and still runs this one.
 # --late-edit (tiny-calc only) adds a worker brief that makes a worker edit calc.py after its last
 #   guard run, so the receipt does not match, the Queen's `check` says STALE and the guard bee runs.
 #   It reliably forces STALE on attempt 1 only: the worker's own rule (last run after last edit) and
@@ -24,18 +26,24 @@ fi
 NO_GUARDS=0
 BARE=0
 SLOW_GUARD=0
+HARVEST_GUARD=0
 LATE_EDIT=0
 while :; do
   case "${1:-}" in
     --no-guards) NO_GUARDS=1; shift ;;
     --bare) BARE=1; shift ;;
     --slow-guard) SLOW_GUARD=1; shift ;;
+    --harvest-guard) HARVEST_GUARD=1; shift ;;
     --late-edit) LATE_EDIT=1; shift ;;
     *) break ;;
   esac
 done
 if [ "$SLOW_GUARD" = 1 ] && { [ "$NO_GUARDS" = 1 ] || [ "$BARE" = 1 ]; }; then
   echo "--slow-guard cannot be combined with --no-guards or --bare" >&2
+  exit 1
+fi
+if [ "$HARVEST_GUARD" = 1 ] && { [ "$NO_GUARDS" = 1 ] || [ "$BARE" = 1 ]; }; then
+  echo "--harvest-guard cannot be combined with --no-guards or --bare" >&2
   exit 1
 fi
 if [ "$LATE_EDIT" = 1 ] && { [ "$EXAMPLE" != tiny-calc ] || [ "$BARE" = 1 ] || [ "$NO_GUARDS" = 1 ] || [ "$SLOW_GUARD" = 1 ]; }; then
@@ -65,6 +73,13 @@ if [ "$SLOW_GUARD" = 1 ]; then
     timeout: 300
 YML
 fi
+if [ "$HARVEST_GUARD" = 1 ]; then
+  cat >> .beehive/hive.yml <<'YML'
+  - name: lint
+    run: python3 -c "print('lint ok')"
+    when: harvest
+YML
+fi
 if [ "$LATE_EDIT" = 1 ]; then
   cat > .beehive/briefs/worker.md <<'BRIEF'
 # Worker brief (fixture: forces a stale receipt)
@@ -83,6 +98,10 @@ if [ "$SLOW_GUARD" = 1 ]; then
   echo "  slow guard: every cell guard run now takes over 200 seconds (the guard runner's wait path)."
   echo "    expect no bee command in the background and no pgrep, pkill or killall in the bee transcripts;"
   echo "    the guard log and harvest.md guard lines look as without the option, plus slow=0"
+fi
+if [ "$HARVEST_GUARD" = 1 ]; then
+  echo "  harvest guard: \`lint\` runs only at harvest. Sequential flight: expect \`harvest guards reused: build, test (tree of C<n>)\`"
+  echo "    in harvest.md and a guard bee that runs only \`lint\`. With --swarm 2 every harvest guard runs and there is no reuse line"
 fi
 if [ "$LATE_EDIT" = 1 ]; then
   echo "  late edit: a worker edits calc.py after its last guard run, so expect STALE on attempt 1, a guard bee per cell"
