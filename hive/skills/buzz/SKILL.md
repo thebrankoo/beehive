@@ -191,7 +191,7 @@ Zero guards is a valid hive, but nothing is then built, linted or tested mechani
 
 ## 1. Scout
 
-Send a `beehive:bee-scout` with the flower path, flight folder path, hive rules path and its brief path if it exists. It explores the codebase and writes:
+Send a `beehive:bee-scout` (first line `Waggle: scout`) with the flower path, flight folder path, hive rules path and its brief path if it exists. It explores the codebase and writes:
 - `comb.md` (approach and ordered cell list)
 - `cells/C<n>.md` per cell (a `Depends on:` line, expected files, context, scope, acceptance checks, tests)
 
@@ -206,7 +206,7 @@ This section is the sequential flight. With SWARM above 1 use section 2s instead
 For each cell C<n>, `attempt` starts at 1, maximum MAX_ATTEMPTS (the hive config's `max_attempts`, default 3).
 
 ### 2a. Worker
-Send a `beehive:bee-worker` with only:
+Send a `beehive:bee-worker` with only (first line `Waggle: C<n> a<attempt>`):
 - the cell file path
 - the hive rules path
 - the worker brief path, if it exists (`.beehive/briefs/worker.md`)
@@ -233,7 +233,7 @@ Send a `beehive:bee-inspector` with the cell path, nectar path and the inspector
 - STING (including a broken brief Rule): overwrite `C<n>.sting.md` with `## Attempt <attempt> - stung by inspector` plus its required changes, log a `stung` step and narrate it, increment attempt, back to 2a. Each worker is a fresh bee, so the sting must be self contained.
 
 ### 2d. Dead cell
-If attempt would exceed MAX_ATTEMPTS: log a `dead` step and narrate it, then `git stash push -u -m "beehive <FLOWER_ID> C<n> dead cell"`, mark the cell `[!] dead` in `comb.md`, and end the flight. Later cells usually depend on earlier ones. Write the harvest report (section 3, step 5) with the flight marked failed. Send no grader. (With SWARM above 1 a dead cell is handled by "Dead cell in a swarm" in section 2s instead.)
+If attempt would exceed MAX_ATTEMPTS: log a `dead` step and narrate it, then `git stash push -u -m "beehive <FLOWER_ID> C<n> dead cell"`, mark the cell `[!] dead` in `comb.md`, and end the flight. Later cells usually depend on earlier ones. Write the harvest report (section 3, step 5) with the flight marked failed, close the waggle run as `failed`. Send no grader. (With SWARM above 1 a dead cell is handled by "Dead cell in a swarm" in section 2s instead.)
 
 ## 2s. Fill cells in a swarm (SWARM above 1)
 
@@ -260,7 +260,7 @@ Work in rounds, on purpose (simple and predictable): a slot freed mid-round is f
 - After a round, start the cells that can now start (slots freed by caps or by the end of a cell's pipeline), so a free slot is filled in the next round.
 
 ### Capping
-On CAP (the inspector's report saved to `C<n>.inspection.md`): commit the cell in its worktree as `<FLOWER_ID> C<n>: <cell title>` (`git -C <WORKTREE> add -A`, then `git -C <WORKTREE> commit`), then in the main working tree, one cell at a time, run `git cherry-pick <sha>` so the comb branch gets that one commit, message `<FLOWER_ID> C<n>: <cell title>`. Then remove the cell's worktree and branch: `git worktree remove --force <WORKTREE>` and `git branch -D hive-cell/<FLOWER_ID>/C<n>`. Mark the cell `[x] capped` in `comb.md`. When several cells cap in the same round, cherry-pick them in comb order.
+On CAP (the inspector's report saved to `C<n>.inspection.md`): commit the cell in its worktree as `<FLOWER_ID> C<n>: <cell title>` (`git -C <WORKTREE> add -A`, then `git -C <WORKTREE> commit`), then in the main working tree, one cell at a time, run `git cherry-pick <sha>` so the comb branch gets that one commit, message `<FLOWER_ID> C<n>: <cell title>`. Then remove the cell's worktree and branch: `git worktree remove --force <WORKTREE>` and `git branch -D hive-cell/<FLOWER_ID>/C<n>`. Mark the cell `[x] capped` in `comb.md`, log a `capped` step with the cherry-picked commit's short sha and narrate it. When several cells cap in the same round, cherry-pick them in comb order.
 
 ### Cherry-pick conflict: redo the cell
 If `git cherry-pick` stops with a conflict, the comb branch must never stay half-merged, and nobody resolves the conflict. In this order:
