@@ -170,7 +170,7 @@ BEGIN { nn = 0; ne = 0; ns = 0; maxcol = 0 }
   cell = v["cell"]; att = v["attempt"]; bee = v["bee"]
   if (te > 0 && (tmin == 0 || te < tmin)) { tmin = te; first_t = t }
   if (kind == "flight") {
-    if (v["phase"] == "start") { fl_flower = v["flower"]; fl_start = te; fl_start_t = t; fl_swarm = v["swarm"]; fl_guards = v["guards"] }
+    if (v["phase"] == "start") { fl_flower = v["flower"]; fl_start = te; fl_start_t = t }
     else if (v["phase"] == "end") { fl_end = te; fl_result = v["result"] }
   } else if (kind == "sent") {
     i = findbee("sent", role, cell, att, bee)
