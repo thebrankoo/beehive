@@ -52,6 +52,8 @@ Take `usage` from the completion notice of each bee call (its total tokens, tool
 
 The `Waggle:` line: the first line of every bee prompt, before anything else, and the only line the Queen writes for the hooks. Forms: `Waggle: C<n> a<attempt>` for a worker, guard bee or inspector on a cell (a redo after a cherry-pick conflict has its own attempt number), `Waggle: scout`, `Waggle: harvest` for the harvest guard bee and the harvest inspector, `Waggle: grader`. The extra cell C<last+1> at harvest uses its own cell number. Put nothing else on that line.
 
+The `Say:` line: the second line of every bee prompt, right under the `Waggle:` line. It is the bee's own sentence call, filled in for that bee: `Say: sh WAGGLE say FLIGHT SESSION "<sentence>" role=<scout, worker, guard, inspector or grader> cell=C<n> attempt=<a>`, with the real paths and values, and `cell` and `attempt` left out for the scout and the grader (and `cell` only for the harvest bees; use their cell number as in the `Waggle:` line). The bee swaps `<sentence>` for one plain sentence, at most three per run. Bees only say; their tools, reports and verdicts do not change, and a missing or failing `Say:` call never changes the flight.
+
 Narration: tell the Beekeeper one line per bee return and per step, in the form `<cell> a<attempt> | <what happened>`, plus `| <duration> | <tokens> tokens` on a bee return (`42s`, `18k tokens`; leave out what the notice did not give). Scout, harvest and grader lines drop the cell and the attempt (`scout | COMB OK | ...`, `harvest | inspector CAP | ...`, `grader | RISK LOW | ...`). No emoji and no extra commentary. Examples:
 ```
 C2 a1 | worker DONE | 42s | 18k tokens
@@ -91,7 +93,7 @@ From here on, "the flower path" is the file path for a hand-written flower and `
 
 Briefs: for each role in `scout`, `worker`, `inspector`, `grader`, the brief exists if `.beehive/briefs/<role>.md` exists. Briefs are optional: never stop for a missing one and never create one. Whenever you send that role, pass its brief path in the prompt (for the inspector on cells and at harvest, for the scout once, for every worker attempt, for the grader once at harvest). Pass the path only, not the contents. Briefs are the only place to pin skills: do not add skills to a bee's prompt yourself. The guard bee gets no brief. Note in `harvest.md` which briefs were used.
 
-Bees are plugin agents: always send them by their full name (`beehive:bee-scout`, `beehive:bee-worker`, `beehive:bee-guard`, `beehive:bee-inspector`, `beehive:bee-grader`). Every bee prompt starts with its `Waggle:` line (see "Waggle log and narration"), and after every bee return you log its `usage` and narrate it.
+Bees are plugin agents: always send them by their full name (`beehive:bee-scout`, `beehive:bee-worker`, `beehive:bee-guard`, `beehive:bee-inspector`, `beehive:bee-grader`). Every bee prompt starts with its `Waggle:` line and then its `Say:` line (see "Waggle log and narration"), and after every bee return you log its `usage` and narrate it.
 
 ## Snapshot from a tracker ticket
 
