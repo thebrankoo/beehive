@@ -43,10 +43,12 @@ bees:
 # None until you add them; with none, flights run but nothing is built or tested
 # mechanically, and the harvest report says so.
 #   name:    required, unique
-#   run:     required, a shell command run from the repo root
+#   run:     required, a shell command on one line, run from the repo root
+#            (several commands: put them in a script and run the script)
 #   when:    cell, harvest or both (default both)
 #   timeout: seconds, 1 to 600 (default 300)
-# Workers run the cell guards themselves before reporting done.
+# Workers run the cell guards themselves before reporting done. Every guard run goes
+# through the guard runner, so a guard may take longer than 3 minutes.
 guards: []
 # guards:
 #   - name: build

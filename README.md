@@ -154,11 +154,14 @@ guards:
 ```
 
 - `name` and `run` are required, names are unique. The Queen refuses to fly on a bad guard before any bee runs.
-- The worker runs every cell guard before it reports DONE. The guard bee then runs the guards for the stage (cell or harvest) in order, stops at the first failure and passes only if every guard exited 0. It edits nothing and has no Skill tool.
-- Full output goes to `cells/C<n>.guard.md` (harvest: `harvest.guard.md`) in the flight folder. A failing guard becomes the sting: guard name, exit code and at most 15 error lines.
+- `name` and `run` are one line each (several commands: put them in a script and run the script).
+- Every guard run goes through the guard runner (`hive/skills/buzz/guard-runner.sh`). The Queen writes the cell and harvest guards once per flight to `guards.cell.txt` and `guards.harvest.txt` in the flight folder and gives bees the runner path and that file, never the commands. The runner runs the guards in order in the background, stops at the first failure, stops a guard that runs past its `timeout` (exit `timeout`), and writes the log and a receipt. Bees call `wait` until the run is done; `wait` always returns before the 180 second cap Claude Code puts on bee commands, so a guard may run for minutes without a bee looking stuck. A bee only ever waits on or stops its own run, and never looks up or kills processes by name.
+- The worker runs every cell guard through the runner before it reports DONE. The guard bee then runs the guards for the stage (cell or harvest) through the runner, reports the runner's summary unchanged and passes only if every guard exited 0. It edits and writes nothing and has no Skill tool.
+- Full output goes to `cells/C<n>.guard.md` (harvest: `harvest.guard.md`) in the flight folder, written by the runner. A failing guard becomes the sting: guard name, exit code and at most 15 error lines.
 - No guards is valid, but then nothing is built, linted or tested mechanically. The Queen skips the guard bee, and `harvest.md` and the final message carry a warning.
 - Before 0.5.0 the guard bee detected build, lint and test commands into the hive rules. Move those commands into `guards:` and remove the command sections from `hive-rules.md`.
-- Coming next (#25): the guard runner, `hive/skills/buzz/guard-runner.sh`, runs guards in the background with `start`, `wait` (always back within the 180 second Bash cap), `check` and `stop`, and writes the guard log and a receipt with a tree fingerprint, so a worker's matching guard run can stand in for the guard bee. It is built and tested (`sh tests/guard-runner-test.sh`) but no flight uses it yet.
+- Coming next (#25): the runner also writes a receipt with a tree fingerprint, so a worker's matching guard run can stand in for the guard bee (`check`). Flights write receipts now but do not read them yet; the guard bee still runs for every cell.
+- To fly the waiting path on purpose, use `scripts/try-example.sh --slow-guard`: it adds a cell guard `slow` (`sleep 200`) to the copy.
 
 ## Skills
 

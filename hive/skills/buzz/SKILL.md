@@ -20,7 +20,8 @@ Arguments: $ARGUMENTS
 - Capped cell: approved and committed. Dead cell: failed all attempts.
 - Brief: optional project context for one bee (`.beehive/briefs/<role>.md`, role `scout`, `worker`, `inspector` or `grader`). Sections: Skills to load, Read first, Rules, Focus, Ignore (grader: Minimum levels in place of Rules).
 - Hive rules: `.beehive/hive-rules.md` (project conventions only, no commands).
-- Guard: one mechanical check from `guards` in the hive config. Its exit code decides. Guard log: the full output of a guard run (`cells/C<n>.guard.md`, `harvest.guard.md`).
+- Guard: one mechanical check from `guards` in the hive config. Its exit code decides. Guard log: the full output of a guard run (`cells/C<n>.guard.md`, `harvest.guard.md`), written by the guard runner.
+- Guard runner: `${CLAUDE_SKILL_DIR}/guard-runner.sh`. Every guard run, by a worker or a guard bee, goes through it (see "Guards"). Guard list: the plain text file the Queen writes per flight for the runner.
 - Comb branch: `hive/<FLOWER_ID>`. Honey: all capped cells after the final check.
 - Grade: the grader bee's risk level for the honey (`RISK: LOW | MEDIUM | HIGH`) with reasons. It informs the Beekeeper and never blocks.
 - Honeypot: the pull request. Harvest report: `harvest.md`.
@@ -123,7 +124,7 @@ Refuse the flight before any bee runs, and name each problem, if:
 - `swarm_guards` is not exactly `parallel` or `serial` (any other text, a number, `true` and an empty value all fail). Say it as `swarm_guards in the hive config must be parallel or serial`. It is checked even when SWARM is 1.
 - `royal_jelly` is anything but `off` or a map with only the keys `model`, `effort` and `on_attempt`, its `model` is not `haiku`, `sonnet`, `opus` or `fable`, or its `on_attempt` is not a whole number of 1 or more
 - royal jelly is not off and its `on_attempt` (the default 3 if unset) is greater than MAX_ATTEMPTS. Tell the Beekeeper to lower `on_attempt` or set `royal_jelly: off`.
-- `guards` is anything but a list (a missing key, `guards:` with no value and `[]` all mean no guards), or a guard is not a map with only the keys `name`, `run`, `when` and `timeout`, or has no `name` or no `run` (both must be non-empty text), or its `when` is not `cell`, `harvest` or `both`, or its `timeout` is not a whole number of seconds from 1 to 600, or two guards share a `name`. Say which guard (by position and name) is wrong.
+- `guards` is anything but a list (a missing key, `guards:` with no value and `[]` all mean no guards), or a guard is not a map with only the keys `name`, `run`, `when` and `timeout`, or has no `name` or no `run` (both must be non-empty text), or its `when` is not `cell`, `harvest` or `both`, or its `timeout` is not a whole number of seconds from 1 to 600, or two guards share a `name`, or a `name` or `run` spans more than one line (the guard runner reads one line per guard: tell the Beekeeper to put the commands in a script and run the script). Say which guard (by position and name) is wrong.
 
 Warn the Beekeeper (and fly on) if:
 - `CLAUDE_CODE_EFFORT_LEVEL` is set (check with `printenv`). It beats the per-call effort, so effort settings in the hive config are ignored.
@@ -136,7 +137,15 @@ On every bee call, pass `model` and `effort` on the Agent call for each key the 
 
 A guard is one mechanical check the Beekeeper wrote in `guards:`: `name`, `run` (a shell command, passes on exit code 0), `when` (`cell`, `harvest` or `both`, default `both`) and optional `timeout` in seconds (default 300, at most 600). Keep the list in file order.
 
-CELL_GUARDS = guards whose `when` is `cell` or `both`. HARVEST_GUARDS = guards whose `when` is `harvest` or `both`. Bees get these lists in the prompt (name, run, timeout), not as a path, because the Queen has already validated them.
+CELL_GUARDS = guards whose `when` is `cell` or `both`. HARVEST_GUARDS = guards whose `when` is `harvest` or `both`.
+
+Guard lists and the runner: once per flight, right after the flight folder exists (section 0, step 6), write each non-empty list to a guard list file in the flight folder: CELL_GUARDS_FILE = `.beehive/flights/<FLOWER_ID>/guards.cell.txt`, HARVEST_GUARDS_FILE = `.beehive/flights/<FLOWER_ID>/guards.harvest.txt`. Per guard, in file order, a blank line between guards:
+```
+guard: <name>
+run: <run, exactly as in the hive config>
+timeout: <seconds>
+```
+The `timeout:` line only when the guard sets one (the runner's default is the same 300 seconds). These are flight files, not source. RUNNER is the absolute path of `${CLAUDE_SKILL_DIR}/guard-runner.sh`. Whenever a bee runs guards, pass it absolute paths for RUNNER, the guard list file, the log and the receipt (`<receipt>.run/` next to the receipt holds the run state), because a bee in a worktree must not resolve them against its own folder. Never put a guard command in a bee's prompt: bees run guards only through the runner (`start`, then `wait` until it is done), and the runner writes the guard log and takes every exit code from the shell. The Queen never runs the runner and never runs a guard.
 
 Zero guards is a valid hive, but nothing is then built, linted or tested mechanically. Whenever CELL_GUARDS is empty, skip the guard bee for cells. Whenever HARVEST_GUARDS is empty, skip the guard bee at harvest. Never invent a guard or run commands yourself. If there are no guards at all, warn the Beekeeper when the flight starts, and carry the warning into `harvest.md` and the final message (section 3). If only one of the two lists is empty, carry a warning for that stage.
 
@@ -161,7 +170,7 @@ Send a `beehive:bee-worker` with only:
 - the cell file path
 - the hive rules path
 - the worker brief path, if it exists (`.beehive/briefs/worker.md`)
-- CELL_GUARDS (name, run, timeout; or `none`)
+- RUNNER, CELL_GUARDS_FILE, the log path `cells/C<n>.a<attempt>.worker.guard.md` and the receipt path `cells/C<n>.a<attempt>.worker.receipt` (all absolute), or `Guards: none` when CELL_GUARDS is empty
 - on attempt 2+: the sting path `cells/C<n>.sting.md`
 
 Royal jelly: attempts before `on_attempt` use the worker's model and effort from the hive config (else its defaults). From `on_attempt` on, send the worker with royal jelly's `model` and `effort` on the Agent call. Royal jelly never downgrades the model: if the worker's own model (configured, else default) ranks above royal jelly's (haiku < sonnet < opus < fable), keep the worker's model and still pass royal jelly's effort. If ROYAL_JELLY is `off`, every attempt uses the worker's configured model and effort. Record for each attempt whether it was royal jelly.
@@ -169,7 +178,7 @@ Royal jelly: attempts before `on_attempt` use the worker's model and effort from
 It writes `C<n>.nectar.md` and returns `STATUS: DONE` or `STATUS: BLOCKED`, plus a `Skills used` line. Note it for the harvest report. BLOCKED: write its blocker into the sting, count a failed attempt, go to the next attempt or 2d.
 
 ### 2b. Guard (mechanical gate)
-If CELL_GUARDS is empty, skip to 2c. Otherwise send a `beehive:bee-guard` with CELL_GUARDS in order and the log path `cells/C<n>.guard.md`. It runs the guards, stops at the first failure and returns `VERDICT: PASS` or `VERDICT: FAIL` from exit codes only. Keep the guard names and exit codes for the harvest report.
+If CELL_GUARDS is empty, skip to 2c. Otherwise send a `beehive:bee-guard` with RUNNER, CELL_GUARDS_FILE, the log path `cells/C<n>.guard.md` and the receipt path `cells/C<n>.a<attempt>.guard.receipt` (all absolute). It starts the guards through the runner, waits on its own run, and returns the runner's summary unchanged: `VERDICT: PASS` or `VERDICT: FAIL` from exit codes only, with the guards in order, stopping at the first failure. The runner writes the guard log. If the guard bee reports that the runner gave no result (`Failed: guard runner`), treat it as FAIL and say so in the sting and in `harvest.md`. Keep the guard names and exit codes for the harvest report.
 FAIL: overwrite `C<n>.sting.md` with `## Attempt <attempt> - stung by guard`, the failing guard's name and exit code, its error lines (at most 15) and the guard log path, increment attempt, back to 2a. Skip the inspector on a failed guard. Do not overrule a verdict: a guard that fails stays failed until it exits 0.
 
 ### 2c. Inspector (judgement gate)
@@ -200,8 +209,8 @@ Cell branches are named `hive-cell/<FLOWER_ID>/C<n>`, never `hive/<FLOWER_ID>/C<
 Work in rounds, on purpose (simple and predictable): a slot freed mid-round is filled at the start of the next round. In each round, send the next bee for every running cell and a worker for every cell that can start, all in one response so they run at the same time, then wait for all of them and handle each report on its own:
 - Each bee call gets the same inputs as in 2a to 2c plus `Worktree: <WORKTREE>`, and every flight file path (cell, nectar, sting, guard log, hive rules, briefs) as an absolute path in the main repo's flight folder. Bees read, edit and run commands inside the worktree and write flight files where the paths say. Never give two bees the same worktree at once.
 - Worker, guard, inspector, stings, attempts and royal jelly work exactly as in 2a to 2c, per cell. A fail or sting adds an attempt for that cell only and the same worktree is reused.
-- SWARM_GUARDS `parallel` (the default): guard bees of different cells run at the same time, like every other bee.
-- SWARM_GUARDS `serial`: guards run one at a time across the swarm, workers and inspectors still run in parallel. At most one guard run is active at any moment, so in a round send at most one `beehive:bee-guard`: the cell that is ready for its guard with the lowest comb order. Any other cell that is ready for its guard waits (its worker has finished, the cell keeps its worktree and attempt) and goes next in a later round, again lowest comb order first, so none is starved. A round with a guard bee may also hold workers and inspectors. Because workers run the cell guards themselves before DONE, send every worker in a serial swarm with CELL_GUARDS `none` and the line `Guards run later, serially, by the guard bee: run none yourself.` (the guard bee still runs CELL_GUARDS after the worker, as in 2b). A cell with no CELL_GUARDS has no guard stage. Harvest guards run after the swarm, alone, so they are serial anyway.
+- SWARM_GUARDS `parallel` (the default): guard bees of different cells run at the same time, like every other bee. Each run has its own receipt and its own working directory, so one cell's run never stops or waits on another's.
+- SWARM_GUARDS `serial`: guards run one at a time across the swarm, workers and inspectors still run in parallel. At most one guard run is active at any moment, so in a round send at most one `beehive:bee-guard`: the cell that is ready for its guard with the lowest comb order. Any other cell that is ready for its guard waits (its worker has finished, the cell keeps its worktree and attempt) and goes next in a later round, again lowest comb order first, so none is starved. A round with a guard bee may also hold workers and inspectors. Because workers run the cell guards themselves before DONE, send every worker in a serial swarm with `Guards: none` and the line `Guards run later, serially, by the guard bee: run none yourself.` (the guard bee still runs the cell guards after the worker, as in 2b). A cell with no CELL_GUARDS has no guard stage. Harvest guards run after the swarm, alone, so they are serial anyway.
 - After a round, start the cells that can now start (slots freed by caps or by the end of a cell's pipeline), so a free slot is filled in the next round.
 
 ### Capping
@@ -235,7 +244,7 @@ Every flight in a git repo ends with this check, finished or failed. It is the l
 ## 3. Harvest
 
 After all cells are capped:
-1. If HARVEST_GUARDS is not empty, send a `beehive:bee-guard` with HARVEST_GUARDS in order and the log path `.beehive/flights/<FLOWER_ID>/harvest.guard.md`. If it is empty, skip it.
+1. If HARVEST_GUARDS is not empty, send a `beehive:bee-guard` with RUNNER, HARVEST_GUARDS_FILE, the log path `.beehive/flights/<FLOWER_ID>/harvest.guard.md` and the receipt path `.beehive/flights/<FLOWER_ID>/harvest.guard.receipt` (all absolute), working in the main working tree. If it is empty, skip it.
 2. Send a `beehive:bee-inspector` on the full comb branch diff against the flower's acceptance criteria (pass the flower path and the inspector brief path if it exists).
 3. If either fails, add one extra cell C<last+1> built from the sting and run section 2 for it.
 4. Grade (only now: the harvest guard and inspection passed, or the extra cell was capped; never after a dead cell or a failed flight). Send one `beehive:bee-grader` with the flower path, comb path, flight folder path, the default branch name and the grader brief path if it exists. It returns `RISK: LOW | MEDIUM | HIGH` with reasons and a `Skills used` line. Note it for the harvest report. The grade informs the Beekeeper only: never sting, cap, retry or stop the flight because of it, and never change a grade yourself. If the grader fails to return a `RISK:` line, say `grade: unavailable` in the report and go on.
@@ -257,7 +266,7 @@ Only after a finished flight (every cell capped, harvest done) and only on the B
 ## Rules
 - Settings come from the hive config only. Never invent a model, effort or attempt limit.
 - Never edit source files yourself. Code changes go through a worker.
-- Pass file paths to bees, not file contents. The guard lists are the one exception.
+- Pass file paths to bees, not file contents. Guards reach bees as the runner path and a guard list file, never as commands in a prompt.
 - Summarize bee reports to the Beekeeper; do not paste them in full.
 - Never weaken a flower's or cell's acceptance criteria to cap a cell.
 - Never push, deploy, publish, delete branches or open a honeypot without the Beekeeper's yes. A yes to the honeypot covers pushing the comb branch, creating the `risk:` labels and opening the PR, nothing else.

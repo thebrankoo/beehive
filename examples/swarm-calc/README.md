@@ -36,6 +36,10 @@ Without swarm every scenario runs sequentially and should end as described under
 | Forced conflict | `/beehive:buzz .beehive/meadow/SWARM-3.md` | Flight passes, no conflict | One cherry-pick conflicts on the `registry.py` line, the cell is redone as a new attempt, `harvest.md` notes it |
 | Dead cell | `/beehive:buzz .beehive/meadow/SWARM-4.md` | The `cursed.py` cell dies after `max_attempts` stings, flight ends, no grader | Cells in flight when it dies still merge, its dependents are listed as not started, no grader |
 
+### Slow guard
+
+`scripts/try-example.sh --example swarm-calc --slow-guard` adds a cell guard `slow` (`sleep 200`, over the 180 second cap on bee commands). Fly SWARM-1 with `--swarm 3` on it: every cell's guard run takes over 200 seconds, the runs must never stop or wait on each other, and no bee may use `pgrep`, `pkill` or `killall`.
+
 ### The flowers
 
 - `SWARM-1` (parallel): `area_circle` in `shapes.py`, `mean` in `stats.py`, `celsius_to_f` in `units.py` (three independent cells), then `report.py` that uses `mean` and `area_circle` (a dependent cell).

@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Copy the tiny-calc example to a temp folder and make it a git repo.
 # The plugin is loaded from this repo's hive/ with --plugin-dir, so edits show up on the next launch.
-# Usage: scripts/try-example.sh [--example <name>] [--no-guards | --bare] [dest]
+# Usage: scripts/try-example.sh [--example <name>] [--no-guards] [--bare] [--slow-guard] [dest]
 #   --example picks a folder under examples/ (default tiny-calc, other: swarm-calc).
 #   Default dest: /tmp/beehive-<name>
 # --no-guards sets `guards: []` in the copy, to check the no-guards warning.
 # --bare removes the .beehive folder, to check /beehive:init on a fresh repo.
+# --slow-guard adds a last cell guard `slow` that sleeps 200 seconds (over the 180 second
+#   cap on bee commands), to fly the waiting path of the guard runner on purpose.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -17,8 +19,19 @@ if [ ! -d "$ROOT/examples/$EXAMPLE" ] || [ "$EXAMPLE" = "stub-gh" ] || [ "$EXAMP
 fi
 NO_GUARDS=0
 BARE=0
-if [ "${1:-}" = "--no-guards" ]; then NO_GUARDS=1; shift; fi
-if [ "${1:-}" = "--bare" ]; then BARE=1; shift; fi
+SLOW_GUARD=0
+while :; do
+  case "${1:-}" in
+    --no-guards) NO_GUARDS=1; shift ;;
+    --bare) BARE=1; shift ;;
+    --slow-guard) SLOW_GUARD=1; shift ;;
+    *) break ;;
+  esac
+done
+if [ "$SLOW_GUARD" = 1 ] && { [ "$NO_GUARDS" = 1 ] || [ "$BARE" = 1 ]; }; then
+  echo "--slow-guard cannot be combined with --no-guards or --bare" >&2
+  exit 1
+fi
 DEST="${1:-/tmp/beehive-$EXAMPLE}"
 
 rm -rf "$DEST"
@@ -33,12 +46,26 @@ s = open(p).read()
 open(p, "w").write(s[: s.index("guards:")] + "guards: []\n")
 PY
 fi
+if [ "$SLOW_GUARD" = 1 ]; then
+  # guards is the last key of hive.yml in every example, so appending adds one more guard.
+  cat >> .beehive/hive.yml <<'YML'
+  - name: slow
+    run: sleep 200
+    when: cell
+    timeout: 300
+YML
+fi
 git init -q -b main
 git add -A
 git commit -qm "$EXAMPLE baseline"
 
 echo "Ready: $DEST"
 echo "  cd $DEST && claude --plugin-dir $ROOT/hive --permission-mode acceptEdits"
+if [ "$SLOW_GUARD" = 1 ]; then
+  echo "  slow guard: every cell guard run now takes over 200 seconds (the guard runner's wait path)."
+  echo "    expect no bee command in the background and no pgrep, pkill or killall in the bee transcripts;"
+  echo "    the guard log and harvest.md guard lines look as without the option, plus slow=0"
+fi
 if [ "$EXAMPLE" = "swarm-calc" ]; then
   echo "  swarm scenarios (one flower per fresh scratch repo, see examples/swarm-calc/README.md):"
   echo "    /beehive:buzz .beehive/meadow/SWARM-1.md  parallel and dependent cells"
