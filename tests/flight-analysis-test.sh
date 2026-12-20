@@ -275,6 +275,115 @@ expect_eq "$(attr_of "$P" "$W1" data-col)" "$(attr_of "$P" "$W2" data-col)" "par
 [ "$(attr_of "$P" "$W1" data-lane)" != "$(attr_of "$P" "$W2" data-lane)" ] || fail "parallel cells need their own lanes"
 
 # ---------------------------------------------------------------------------
+begin "retries with royal jelly: loops with reasons, royal jelly marked, totals match the log"
+F=$(new_flight p9 JELLY-1)
+L=$F/waggle.jsonl
+w "$L" '{"run":1,"t":"2026-12-20T10:00:00Z","kind":"flight","writer":"queen","flower":"JELLY-1","phase":"start","swarm":1}'
+w "$L" '{"run":1,"t":"2026-12-20T10:00:30Z","kind":"usage","writer":"queen","role":"scout","bee":"s1","tokens":1000,"duration":30}'
+w "$L" '{"run":1,"t":"2026-12-20T10:02:00Z","kind":"usage","writer":"queen","role":"worker","bee":"w1","cell":"C1","attempt":1,"tokens":2000,"duration":60}'
+w "$L" '{"run":1,"t":"2026-12-20T10:02:01Z","kind":"receipt","writer":"queen","cell":"C1","attempt":1,"verdict":"MATCH FAIL"}'
+w "$L" '{"run":1,"t":"2026-12-20T10:02:02Z","kind":"stung","writer":"queen","cell":"C1","attempt":1,"by":"guard","guard":"test","exit":1,"reason":"1 test failed","next":2}'
+w "$L" '{"run":1,"t":"2026-12-20T10:03:00Z","kind":"usage","writer":"queen","role":"worker","bee":"w2","cell":"C1","attempt":2,"tokens":3000,"duration":55}'
+w "$L" '{"run":1,"t":"2026-12-20T10:03:01Z","kind":"receipt","writer":"queen","cell":"C1","attempt":2,"verdict":"MATCH PASS"}'
+w "$L" '{"run":1,"t":"2026-12-20T10:03:40Z","kind":"usage","writer":"queen","role":"inspector","bee":"i2","cell":"C1","attempt":2,"tokens":500,"duration":35}'
+w "$L" '{"run":1,"t":"2026-12-20T10:03:41Z","kind":"stung","writer":"queen","cell":"C1","attempt":2,"by":"inspector","reason":"no test for the error path","next":3}'
+w "$L" '{"run":1,"t":"2026-12-20T10:05:00Z","kind":"usage","writer":"queen","role":"worker","bee":"w3","cell":"C1","attempt":3,"tokens":4000,"duration":70,"royal_jelly":"yes"}'
+w "$L" '{"run":1,"t":"2026-12-20T10:05:01Z","kind":"receipt","writer":"queen","cell":"C1","attempt":3,"verdict":"MATCH PASS"}'
+w "$L" '{"run":1,"t":"2026-12-20T10:05:40Z","kind":"usage","writer":"queen","role":"inspector","bee":"i3","cell":"C1","attempt":3,"tokens":600,"duration":35}'
+w "$L" '{"run":1,"t":"2026-12-20T10:05:41Z","kind":"capped","writer":"queen","cell":"C1","attempt":3,"commit":"aaa1111"}'
+w "$L" '{"run":1,"t":"2026-12-20T10:06:00Z","kind":"flight","writer":"queen","phase":"end","result":"finished"}'
+analyse "$T/p9" JELLY-1 > /dev/null
+P=$F/flight-analysis.html; PAGE=$(cat "$P")
+W1=$(node "$P" worker C1 1); W2=$(node "$P" worker C1 2); W3=$(node "$P" worker C1 3)
+R1=$(kindnode "$P" receipt C1 1); I2=$(node "$P" inspector C1 2); I3=$(node "$P" inspector C1 3); P3=$(kindnode "$P" cap C1 3)
+expect_eq "$(edge_file "$P" "$R1" "$W2")" "C1.sting.md" "guard sting loop to attempt 2"
+expect_eq "$(edge_file "$P" "$I2" "$W3")" "C1.sting.md" "inspector sting loop to attempt 3"
+expect_has "$PAGE" 'sting by guard: test exit 1: 1 test failed' "guard name and exit code on the loop"
+expect_has "$PAGE" 'sting by inspector: no test for the error path' "inspector reason on the loop"
+expect_has "$PAGE" '(royal jelly)' "royal jelly attempt marked"
+expect_eq "$(grep -c 'node bee worker royal' "$P")" 1 "only attempt 3 is royal jelly"
+expect_has "$(grep -F "data-node=\"$W3\"" "$P" | grep '^<a href')" ' royal' "attempt 3 carries the royal class"
+expect_lacks "$(grep -F "data-node=\"$W2\"" "$P" | grep '^<a href')" ' royal' "attempt 2 is not royal jelly"
+expect_has "$PAGE" 'data-fact="attempts">3<' "attempt total"
+expect_has "$PAGE" 'data-fact="stings">2: guard test 1, inspector 1<' "stings by guard and inspector"
+expect_has "$PAGE" 'data-fact="royal">1<' "royal jelly count"
+expect_has "$PAGE" 'data-fact="tokens">11100<' "token total matches the log"
+expect_has "$PAGE" 'data-fact="time">6m 00s<' "wall time matches the log"
+expect_lacks "$PAGE" 'data-banner' "a complete retry run has no banner"
+expect_has "$(sed -n "/id=\"d-$W3\"/,/<\/section>/p" "$P")" 'Royal jelly' "royal jelly in the node details"
+
+# ---------------------------------------------------------------------------
+begin "a cherry-pick conflict redo loops back to the next attempt, naming the clashing cell and files"
+F=$(new_flight p10 CONF-1)
+L=$F/waggle.jsonl
+w "$L" '{"run":1,"t":"2026-12-20T10:00:00Z","kind":"flight","writer":"queen","flower":"CONF-1","phase":"start","swarm":2}'
+w "$L" '{"run":1,"t":"2026-12-20T10:00:30Z","kind":"usage","writer":"queen","role":"scout","bee":"s1","duration":30}'
+w "$L" '{"run":1,"t":"2026-12-20T10:02:00Z","kind":"usage","writer":"queen","role":"worker","bee":"w1","cell":"C1","attempt":1,"duration":80}'
+w "$L" '{"run":1,"t":"2026-12-20T10:02:05Z","kind":"usage","writer":"queen","role":"worker","bee":"w2","cell":"C2","attempt":1,"duration":85}'
+w "$L" '{"run":1,"t":"2026-12-20T10:03:00Z","kind":"usage","writer":"queen","role":"inspector","bee":"i1","cell":"C1","attempt":1,"duration":50}'
+w "$L" '{"run":1,"t":"2026-12-20T10:03:01Z","kind":"capped","writer":"queen","cell":"C1","attempt":1,"commit":"c1c1c1c"}'
+w "$L" '{"run":1,"t":"2026-12-20T10:03:05Z","kind":"usage","writer":"queen","role":"inspector","bee":"i2","cell":"C2","attempt":1,"duration":50}'
+w "$L" '{"run":1,"t":"2026-12-20T10:03:06Z","kind":"capped","writer":"queen","cell":"C2","attempt":1,"commit":"c2c2c2c"}'
+w "$L" '{"run":1,"t":"2026-12-20T10:03:07Z","kind":"redone","writer":"queen","cell":"C2","attempt":1,"with":"C1","files":"calc.py,test_calc.py"}'
+w "$L" '{"run":1,"t":"2026-12-20T10:05:00Z","kind":"usage","writer":"queen","role":"worker","bee":"w3","cell":"C2","attempt":2,"duration":70}'
+analyse "$T/p10" CONF-1 > /dev/null
+P=$F/flight-analysis.html; PAGE=$(cat "$P")
+P21=$(kindnode "$P" cap C2 1); W22=$(node "$P" worker C2 2)
+expect_eq "$(edge_file "$P" "$P21" "$W22")" "C2.sting.md" "conflict loop from the clashing cap to the redo worker"
+expect_has "$PAGE" 'cherry-pick conflict with C1: calc.py,test_calc.py' "conflict loop names the cell and files"
+expect_has "$(grep -F "data-from=\"$P21\" data-to=\"$W22\"" "$P")" 'class="edge loop' "conflict redo is a loop"
+expect_has "$PAGE" 'data-fact="redone">1<' "conflict count in the totals"
+expect_has "$PAGE" 'data-fact="swarm">2<' "swarm size in the header"
+expect_lacks "$PAGE" 'class="edge unknown"' "no unknown links"
+
+# ---------------------------------------------------------------------------
+begin "a dead cell and a cell that never started are marked, the run reads as failed"
+F=$(new_flight p11 DEAD-1)
+L=$F/waggle.jsonl
+mkdir -p "$F/cells"; : > "$F/cells/C1.md"; : > "$F/cells/C2.md"; : > "$F/cells/C1.guard.md"; : > "$F/cells/C1.sting.md"
+w "$L" '{"run":1,"t":"2026-12-20T10:00:00Z","kind":"flight","writer":"queen","flower":"DEAD-1","phase":"start"}'
+w "$L" '{"run":1,"t":"2026-12-20T10:00:30Z","kind":"usage","writer":"queen","role":"scout","bee":"s1","duration":30}'
+w "$L" '{"run":1,"t":"2026-12-20T10:02:00Z","kind":"usage","writer":"queen","role":"worker","bee":"w1","cell":"C1","attempt":1,"duration":60}'
+w "$L" '{"run":1,"t":"2026-12-20T10:02:01Z","kind":"receipt","writer":"queen","cell":"C1","attempt":1,"verdict":"MATCH FAIL"}'
+w "$L" '{"run":1,"t":"2026-12-20T10:02:02Z","kind":"stung","writer":"queen","cell":"C1","attempt":1,"by":"guard","guard":"test","exit":1,"reason":"fail","next":2}'
+w "$L" '{"run":1,"t":"2026-12-20T10:03:00Z","kind":"usage","writer":"queen","role":"worker","bee":"w2","cell":"C1","attempt":2,"duration":60}'
+w "$L" '{"run":1,"t":"2026-12-20T10:03:01Z","kind":"receipt","writer":"queen","cell":"C1","attempt":2,"verdict":"MATCH FAIL"}'
+w "$L" '{"run":1,"t":"2026-12-20T10:03:02Z","kind":"stung","writer":"queen","cell":"C1","attempt":2,"by":"guard","guard":"test","exit":1,"reason":"fail","next":3}'
+w "$L" '{"run":1,"t":"2026-12-20T10:04:00Z","kind":"usage","writer":"queen","role":"worker","bee":"w3","cell":"C1","attempt":3,"duration":60}'
+w "$L" '{"run":1,"t":"2026-12-20T10:04:01Z","kind":"receipt","writer":"queen","cell":"C1","attempt":3,"verdict":"MATCH FAIL"}'
+w "$L" '{"run":1,"t":"2026-12-20T10:04:02Z","kind":"stung","writer":"queen","cell":"C1","attempt":3,"by":"guard","guard":"test","exit":1,"reason":"fail","next":4}'
+w "$L" '{"run":1,"t":"2026-12-20T10:04:03Z","kind":"dead","writer":"queen","cell":"C1","attempt":3,"reason":"guard test exit 1"}'
+w "$L" '{"run":1,"t":"2026-12-20T10:04:10Z","kind":"flight","writer":"queen","phase":"end","result":"failed"}'
+analyse "$T/p11" DEAD-1 > /dev/null
+P=$F/flight-analysis.html; PAGE=$(cat "$P")
+RD=$(kindnode "$P" receipt C1 3); DD=$(kindnode "$P" dead C1 3); NS=$(grep -F 'data-kind="notstarted"' "$P" | grep '^<a href' | sed -n 's/.*data-node="\(n[0-9]*\)".*/\1/p' | head -n 1)
+[ -n "$DD" ] || fail "no dead cell node"
+[ -n "$NS" ] || fail "no never-started node"
+has_edge "$P" "$RD" "$DD" || fail "the dead cell is joined to its last attempt"
+expect_has "$PAGE" 'dead: guard test exit 1' "the dead reason is on the edge"
+expect_eq "$(attr_of "$P" "$NS" data-cell)" C2 "never-started cell"
+expect_eq "$(attr_of "$P" "$NS" data-lane)" C2 "never-started cell has a lane"
+expect_has "$PAGE" 'never started' "never-started mark"
+expect_has "$PAGE" '>failed<' "failed outcome"
+expect_has "$PAGE" 'data-fact="dead">1<' "dead cell total"
+expect_has "$PAGE" 'data-fact="notstarted">1<' "never-started total"
+expect_has "$PAGE" 'data-fact="stings">3: guard test 3<' "three guard stings"
+expect_eq "$(grep -c 'class="edge unknown"' "$P")" 0 "a never-started cell is not an unknown link"
+expect_lacks "$PAGE" 'data-banner' "nothing is missing"
+expect_eq "$(grep -c 'data-kind="notstarted"' "$P")" 1 "the sting and guard files are not cells"
+
+# ---------------------------------------------------------------------------
+begin "an older run does not use today's cell files to mark never-started cells"
+F=$(new_flight p12 OLD-2)
+mkdir -p "$F/cells"; : > "$F/cells/C1.md"; : > "$F/cells/C2.md"
+golden_run "$F/waggle.jsonl" 1
+w "$F/waggle.jsonl" '{"run":2,"t":"2026-12-21T09:00:00Z","kind":"flight","writer":"queen","flower":"OLD-2","phase":"start"}'
+analyse "$T/p12" OLD-2 --run 1 > /dev/null
+expect_lacks "$(cat "$F/flight-analysis.html")" 'notstarted' "an older run is read from its own log"
+analyse "$T/p12" OLD-2 > /dev/null
+expect_eq "$(grep -c 'data-kind="notstarted"' "$F/flight-analysis.html")" 2 "the newest run marks both cells never started"
+
+# ---------------------------------------------------------------------------
 echo
 if [ "$FAILS" -eq 0 ]; then
   echo "flight analysis: $CASES cases passed"

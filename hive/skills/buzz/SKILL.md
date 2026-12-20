@@ -46,7 +46,7 @@ Helper calls (always `sh WAGGLE ...`, one call per step, text short and plain, n
 | Dead cell | `dead cell=C<n> attempt=<a> reason=<what failed last>` |
 | Harvest guards reused | `reused names=<guard names> from=C<n>` |
 | Grade | `graded risk=<LOW, MEDIUM or HIGH> reason=<first reason>`, or `graded risk=unavailable` |
-| A bee returned | `usage role=<scout, worker, guard, inspector or grader> bee=<the agent id in the completion notice> tokens=<total tokens> tool_uses=<n> duration=<seconds>` plus `cell=C<n> attempt=<a>` for a cell bee |
+| A bee returned | `usage role=<scout, worker, guard, inspector or grader> bee=<the agent id in the completion notice> tokens=<total tokens> tool_uses=<n> duration=<seconds>` plus `cell=C<n> attempt=<a>` for a cell bee, and `royal_jelly=yes` on a worker that ran on royal jelly |
 
 Take `usage` from the completion notice of each bee call (its total tokens, tool uses and duration in seconds). Leave out a field the notice does not give; never guess one. A swarm round logs one `usage` per bee as each report is handled. Reason texts are cut by the helper at 200 characters, so keep them to one short phrase.
 
