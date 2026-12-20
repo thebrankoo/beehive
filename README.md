@@ -237,6 +237,6 @@ The waggle helper (`hive/skills/buzz/waggle.sh`) has its own test, which takes a
 sh tests/waggle-test.sh
 ```
 
-The helper writes the waggle log of a flight (`.beehive/flights/<ID>/waggle.jsonl`, one line per event, text cut at 200 characters, never prompts, code, commands or output) and only while a run is open for the session id it was given. `waggle.sh watch [flower]` prints the newest run of a flight as readable lines, also after the flight ended; run it in a second terminal to follow a flight. `waggle.sh start|end|say|event` write the lines. The Queen, bees and hooks do not call it yet.
+The helper writes the waggle log of a flight (`.beehive/flights/<ID>/waggle.jsonl`, one line per event, text cut at 200 characters, never prompts, code, commands or output) and only while a run is open for the session id it was given. `waggle.sh watch [flower]` prints the newest run of a flight as readable lines, also after the flight ended; run it in a second terminal to follow a flight. `waggle.sh start|end|say|event` write the lines. Bees and hooks do not call it yet.
 
 The Queen opens and closes the run, starts every bee prompt with a `Waggle:` line, logs her own steps and each bee's usage, and prints one plain line per bee return and step in the main terminal, for example `C2 a1 | worker DONE | 42s | 18k tokens` or `C2 a1 | stung by inspector: missing docstring, retry as attempt 2`. In a second terminal, `waggle.sh watch` shows the same flight from its log.
