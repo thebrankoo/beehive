@@ -7,6 +7,7 @@ This repo builds Beehive, a software factory for Claude Code. Read HANDOVER.md f
 - Do not bump `version` in `hive/.claude-plugin/plugin.json` when implementing new work; bump only after the person explicitly says so. Installed copies only update when it changes.
 - This repo does not install the hive into itself. Test by running `scripts/try-example.sh` and flying in `/tmp/beehive-tiny-calc` with `claude --plugin-dir <this repo>/hive`.
 - Run `claude plugin validate hive` and `claude plugin validate .` after touching manifests or frontmatter.
+- Run `sh tests/guard-runner-test.sh` after touching `hive/skills/buzz/guard-runner.sh`.
 - Always use Beehive terms (flower, flight, comb, cell, nectar, sting, cap, honey, honeypot) in files, commits and docs.
 - Keep the system stack-agnostic. Project-specific commands belong in a target repo's `.beehive/hive-rules.md`, never in bee prompts.
 - When a change affects terms or flow, update docs/GLOSSARY.md, README.md and HANDOVER.md in the same commit.

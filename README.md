@@ -57,9 +57,10 @@ Status: flown end to end on the tiny-calc fixture only. The honeypot has not run
 .claude-plugin/marketplace.json   marketplace: lets people install the plugin from this repo
 hive/                             the beehive plugin
   .claude-plugin/plugin.json      plugin manifest (name, version)
-  skills/buzz/                    /beehive:buzz (Queen instructions)
+  skills/buzz/                    /beehive:buzz (Queen instructions) and guard-runner.sh (the guard runner)
   skills/init/                    /beehive:init (sets up a repo, holds FLOWER_TEMPLATE.md, HIVE_TEMPLATE.yml and BRIEF_INSPECTOR.md and BRIEF_GRADER.md)
   agents/                         bee-scout, bee-worker, bee-guard, bee-inspector, bee-grader
+tests/guard-runner-test.sh        automated test of the guard runner
 scripts/try-example.sh            set up an example (tiny-calc, or --example swarm-calc) in /tmp for a test flight
 examples/tiny-calc/               tiny Python project with flowers CALC-1 and CALC-2 and two guards
 examples/swarm-calc/              small Python project with flowers SWARM-1 to SWARM-4 for the parallel, overlap, conflict and dead-cell scenarios
@@ -157,6 +158,7 @@ guards:
 - Full output goes to `cells/C<n>.guard.md` (harvest: `harvest.guard.md`) in the flight folder. A failing guard becomes the sting: guard name, exit code and at most 15 error lines.
 - No guards is valid, but then nothing is built, linted or tested mechanically. The Queen skips the guard bee, and `harvest.md` and the final message carry a warning.
 - Before 0.5.0 the guard bee detected build, lint and test commands into the hive rules. Move those commands into `guards:` and remove the command sections from `hive-rules.md`.
+- Coming next (#25): the guard runner, `hive/skills/buzz/guard-runner.sh`, runs guards in the background with `start`, `wait` (always back within the 180 second Bash cap), `check` and `stop`, and writes the guard log and a receipt with a tree fingerprint, so a worker's matching guard run can stand in for the guard bee. It is built and tested (`sh tests/guard-runner-test.sh`) but no flight uses it yet.
 
 ## Skills
 
@@ -213,3 +215,9 @@ cd /tmp/beehive-tiny-calc && claude --plugin-dir ~/Projects/beehive/hive --permi
 ```
 
 Changes in `hive/` apply on the next launch. Check the manifests with `claude plugin validate hive` and `claude plugin validate .`.
+
+The guard runner (`hive/skills/buzz/guard-runner.sh`) has an automated test. Run it with one command; it builds scratch git repos in a temp folder, takes about 20 seconds and exits non-zero when a case fails:
+
+```
+sh tests/guard-runner-test.sh
+```
