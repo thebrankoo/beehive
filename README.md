@@ -60,11 +60,13 @@ Status: flown end to end on the tiny-calc fixture only. The honeypot has not run
 hive/                             the beehive plugin
   .claude-plugin/plugin.json      plugin manifest (name, version)
   skills/buzz/                    /beehive:buzz (Queen instructions), guard-runner.sh (the guard runner) and waggle.sh (the waggle helper)
+  hooks/                          hooks.json and waggle-hook.sh (record every bee run in the waggle log)
   skills/flight-analysis/         /beehive:flight-analysis (builds the flight analysis page with flight-analysis.sh and TEMPLATE.html)
   skills/init/                    /beehive:init (sets up a repo, holds FLOWER_TEMPLATE.md, HIVE_TEMPLATE.yml and BRIEF_INSPECTOR.md and BRIEF_GRADER.md)
   agents/                         bee-scout, bee-worker, bee-guard, bee-inspector, bee-grader
 tests/guard-runner-test.sh        automated test of the guard runner
 tests/waggle-test.sh              automated test of the waggle helper
+tests/waggle-hook-test.sh         automated test of the waggle hook
 tests/flight-analysis-test.sh     automated test of the flight analysis
 scripts/try-example.sh            set up an example (tiny-calc, or --example swarm-calc) in /tmp for a test flight
 examples/tiny-calc/               tiny Python project with flowers CALC-1 and CALC-2 and two guards
@@ -242,5 +244,7 @@ sh tests/waggle-test.sh
 The helper writes the waggle log of a flight (`.beehive/flights/<ID>/waggle.jsonl`, one line per event, text cut at 200 characters, never prompts, code, commands or output) and only while a run is open for the session id it was given. `waggle.sh watch [flower]` prints the newest run of a flight as readable lines, also after the flight ended; run it in a second terminal to follow a flight. `waggle.sh start|end|say|event` write the lines. Bees and hooks do not call it yet.
 
 The Queen opens and closes the run, starts every bee prompt with a `Waggle:` line, logs her own steps and each bee's usage, and prints one plain line per bee return and step in the main terminal, for example `C2 a1 | worker DONE | 42s | 18k tokens` or `C2 a1 | stung by inspector: missing docstring, retry as attempt 2`. In a second terminal, `waggle.sh watch` shows the same flight from its log.
+
+Plugin hooks (`hive/hooks/`, one script `waggle-hook.sh`, POSIX sh and awk only) record every `beehive:bee-*` run while a run is open for the session: `sent` (role, cell, attempt, model), `step` (edited or wrote with the path, reads collapsed into one `read` with a count, a guard run started or finished, otherwise "ran a command") and `reported` (verdict, effort, duration), tagged from the `Waggle:` line (a missing line gives an untagged run). They find the project through `CLAUDE_PROJECT_DIR`, do nothing for other sessions, other agents or outside a run, and never log a prompt, command text or output. A hook on the Queen's own `Agent` call prints `waggle sent: C2 a1 worker (haiku)` in the main terminal. Test: `sh tests/waggle-hook-test.sh`. Bees still do not write their own sentences (ticket #35).
 
 `/beehive:flight-analysis [flower] [--run <n>]` turns one run of the waggle log into `.beehive/flights/<ID>/flight-analysis.html` and prints the path. A shell script fills one self-contained page (no model call, no external script, font or network, light and dark): a header (flower, run, outcome, start, wall time, tokens), a top lane for the flight (scout, harvest bees, reuse, grader) and one lane per cell with time running left to right, a node per bee run and Queen step (receipt check, cap, harvest reuse), and edges from fixed rules per role and cell, named by the file handed on (`C1.md`, `C1.a1.worker.receipt`, `C1.guard.md`, `C1.inspection.md`, `C1.sting.md`). A sting is drawn as an edge to the next attempt's worker with its reason. A node with no known link gets a dashed edge and a banner counts it. Click a node for its milestones and sentences. With no flower it takes the newest flight, with no `--run` the newest run. Its test: `sh tests/flight-analysis-test.sh`. Retry marks for royal jelly, cherry-pick loops and dead cells are not drawn yet.
