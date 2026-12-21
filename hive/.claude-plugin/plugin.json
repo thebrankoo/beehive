@@ -1,6 +1,6 @@
 {
   "name": "beehive",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "author": { "name": "thebrankoo" },
   "description": "Beehive: a software factory for Claude Code. One flower (ticket) in, honey (a reviewed, tested comb branch) out. A Queen splits the work into cells, cheap bees fill them, guard and inspector bees gate every cell.",
   "keywords": ["orchestration", "subagents", "workflow", "code-review", "testing"]

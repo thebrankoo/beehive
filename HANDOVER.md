@@ -1,7 +1,7 @@
 # Beehive handover
 
 Date: 2026-12-20
-Status: `beehive` plugin 0.8.0, released as tag `v0.8.0` (guard runner, receipts and harvest reuse, #25). Earlier releases: 0.7.0 swarm and tracker flowers, 0.6.0 (ticket #10). Flown end to end on the tiny-calc fixture (see the release bullet below). Not yet flown on a real repo and the honeypot is untested on a real GitHub remote. Expect the prompts and flow to change after the first real flights.
+Status: `beehive` plugin 0.9.0, released as tag `v0.9.0` (waggle log, bees say what they do, flight analysis, #30 to #37). Earlier releases: 0.8.0 guard runner, receipts and harvest reuse (#25), 0.7.0 swarm and tracker flowers, 0.6.0 (ticket #10). Flown end to end on the tiny-calc fixture (see the release bullets below). Not yet flown on a real repo and the honeypot is untested on a real GitHub remote. Expect the prompts and flow to change after the first real flights.
 
 ## Goal
 
